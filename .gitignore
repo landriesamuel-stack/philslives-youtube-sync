@@ -5,3 +5,5 @@ fb_cookies.txt
 *.info.json
 __pycache__/
 repo-status-bundle.txt
+
+backups/
