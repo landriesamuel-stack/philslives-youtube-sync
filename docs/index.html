@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -320,7 +320,7 @@
           </label>
           <label>
             Playlist
-            <input id="edit-playlist" type="text" value="${escapeAttr(v.playlist || "Scripture & Discipleship")}" />
+            <input id="edit-playlist" list="playlist-presets" type="text" value="${escapeAttr(v.playlist || "Scripture & Discipleship")}" />
           </label>
         </div>
 
@@ -449,5 +449,33 @@
     }
     window.addEventListener("DOMContentLoaded", loadRepoStateIfAvailable);
   </script>
+<script>
+(function () {
+  function downloadCurrentState() {
+    const payload = window.__STUDIO_STATE__ || window.studioState || window.state || null;
+    const text = JSON.stringify(payload || { exported_at: new Date().toISOString() }, null, 2);
+    const blob = new Blob([text], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "state.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  window.addEventListener("DOMContentLoaded", function () {
+    const btn = document.createElement("button");
+    btn.id = "download-state-btn";
+    btn.type = "button";
+    btn.textContent = "Download state.json";
+    btn.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:9999;padding:8px 12px;border-radius:6px;border:1px solid #444;background:#18181b;color:#fff;font-size:12px;cursor:pointer;";
+    btn.addEventListener("click", downloadCurrentState);
+    document.body.appendChild(btn);
+  });
+})();
+</script>
+
 </body>
 </html>
