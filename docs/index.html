@@ -3,64 +3,424 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Scripture &amp; Discipleship Studio</title>
+  <title>Scripture &amp; Discipleship Studio — Dr. Phil Heath</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-alt: #fbfaf7;
+      --ink: #1b2220;
+      --muted: #596561;
+      --border: #dfd9ce;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok-bg: #ecfdf5;
+      --ok-ink: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-ink: #92400e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+    }
+    .pill {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-weight: 600;
+    }
+    .layout {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 20px 32px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .controls {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+      background: var(--surface-alt);
+    }
+    input[type="search"], select, input[type="text"], textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      background: var(--surface);
+      color: var(--ink);
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .video-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 68vh;
+      overflow-y: auto;
+    }
+    .video-item {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: grid;
+      gap: 4px;
+    }
+    .video-item:hover { background: var(--surface-alt); }
+    .video-item.active {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding-left: 10px;
+    }
+    .video-title { font-weight: 600; font-size: 0.94rem; }
+    .video-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.74rem;
+    }
+    .badge.uploaded { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge.backlog { background: var(--warn-bg); color: var(--warn-ink); }
+    .detail {
+      padding: 20px 24px;
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+    .detail-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .detail-top h2 { margin: 0; font-size: 1.25rem; }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    label { display: grid; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .status-msg { font-size: 0.84rem; color: var(--ok-ink); font-weight: 600; }
+  </style>
 </head>
 <body>
-  <h1>Scripture &amp; Discipleship with Dr. Phil Heath</h1>
-  <p>Shared archive &amp; metadata studio.</p>
-  <ul id="repo-video-list"></ul>
-<script>
-async function loadRepoStateIfAvailable() {
-  try {
-    const res = await fetch("./state.json", { cache: "no-store" });
-    if (!res.ok) return;
-    const data = await res.json();
-    const entries = Object.entries(data.videos || {});
-    if (!entries.length) return;
+  <header>
+    <div>
+      <h1>Scripture &amp; Discipleship with Dr. Phil Heath</h1>
+      <p>Shared archive &amp; metadata studio &middot; Synced with <code>state.json</code></p>
+    </div>
+    <div class="stats" id="studio-stats"></div>
+  </header>
 
-    window.videos = entries.map(([id, item]) => ({
-      id: id,
-      title: item.title || `Facebook Video [${id}]`,
-      date: (item.uploaded_at || "").slice(0, 10) || "2026-12-15",
-      duration: "—",
-      sourceType: "Live / Reel",
-      fbUrl: `https://www.facebook.com/watch/?v=${id}`,
-      ytUrl: item.youtube_id && item.youtube_id !== "local_backlog"
-        ? `https://www.youtube.com/watch?v=${item.youtube_id}`
-        : "",
-      status: item.youtube_id && item.youtube_id !== "local_backlog"
-        ? "Uploaded"
-        : "Backlog",
-      playlist: "Scripture & Discipleship",
-      notes: item.youtube_id === "local_backlog"
-        ? "Queued in local backlog (C:\\Users\\sland\\Downloads\\PhilsLives)"
-        : `YouTube ID: ${item.youtube_id}`,
-      description: `Archived teaching from Dr. Phil Heath (${item.title || id}).`,
-      tags: ["Phil Heath", "Scripture", "Discipleship"],
-      clips: []
-    }));
+  <main class="layout">
+    <section class="panel">
+      <div class="controls">
+        <input id="search-input" type="search" placeholder="Search title, ID, or notes..." />
+        <select id="status-filter">
+          <option value="all">All videos</option>
+          <option value="Backlog">Backlog</option>
+          <option value="Uploaded">Uploaded</option>
+        </select>
+      </div>
+      <ul id="repo-video-list" class="video-list"></ul>
+    </section>
 
-    if (typeof videos !== "undefined") {
-      videos = window.videos;
+    <section class="panel detail" id="detail-panel">
+      <p style="color: var(--muted); margin: 0;">Select a video from the list to inspect or draft YouTube metadata.</p>
+    </section>
+  </main>
+
+  <script>
+    window.videos = window.videos || [];
+    var videos = window.videos;
+    var selectedId = null;
+
+    function getFilteredVideos() {
+      const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+      const status = document.getElementById("status-filter")?.value || "all";
+      return (window.videos || []).filter(v => {
+        const matchesStatus = status === "all" || v.status === status;
+        const hay = `${v.title} ${v.id} ${v.notes} ${v.description}`.toLowerCase();
+        return matchesStatus && (!q || hay.includes(q));
+      });
     }
-    if (typeof selectedId !== "undefined" && window.videos.length) {
-      selectedId = window.videos[0].id;
-    }
-    if (typeof renderAll === "function") {
-      renderAll();
-    } else {
-      const list = document.getElementById("repo-video-list");
-      if (list) {
-        list.innerHTML = window.videos
-          .map(v => `<li><strong>${v.title}</strong> (${v.status})</li>`)
-          .join("");
+
+    function renderStats() {
+      const all = window.videos || [];
+      const uploaded = all.filter(v => v.status === "Uploaded").length;
+      const backlog = all.filter(v => v.status !== "Uploaded").length;
+      const statsEl = document.getElementById("studio-stats");
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span class="pill">Total: ${all.length}</span>
+          <span class="pill">Uploaded: ${uploaded}</span>
+          <span class="pill">Backlog: ${backlog}</span>
+        `;
       }
     }
-  } catch (_) {
-    // Keep built-in items when running offline or from file://
-  }
-}
-window.addEventListener("DOMContentLoaded", loadRepoStateIfAvailable);
-</script>
+
+    function renderList() {
+      const list = document.getElementById("repo-video-list");
+      if (!list) return;
+      const items = getFilteredVideos();
+      if (!items.length) {
+        list.innerHTML = `<li class="video-item" style="color: var(--muted);">No matching videos.</li>`;
+        return;
+      }
+      if (!items.some(v => v.id === selectedId)) {
+        selectedId = items[0].id;
+      }
+      list.innerHTML = items.map(v => {
+        const badgeClass = v.status === "Uploaded" ? "uploaded" : "backlog";
+        return `
+          <li class="video-item ${v.id === selectedId ? "active" : ""}" data-id="${v.id}">
+            <div class="video-title">${escapeHtml(v.title)}</div>
+            <div class="video-meta">
+              <span>ID: ${escapeHtml(v.id)} &middot; ${escapeHtml(v.date)}</span>
+              <span class="badge ${badgeClass}">${escapeHtml(v.status)}</span>
+            </div>
+          </li>
+        `;
+      }).join("");
+
+      list.querySelectorAll(".video-item[data-id]").forEach(el => {
+        el.addEventListener("click", () => {
+          selectedId = el.getAttribute("data-id");
+          renderAll();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const panel = document.getElementById("detail-panel");
+      if (!panel) return;
+      const v = (window.videos || []).find(item => item.id === selectedId);
+      if (!v) {
+        panel.innerHTML = `<p style="color: var(--muted); margin: 0;">No video selected.</p>`;
+        return;
+      }
+      const ytLink = v.ytUrl
+        ? `<a class="btn" href="${escapeAttr(v.ytUrl)}" target="_blank" rel="noopener">Open on YouTube</a>`
+        : "";
+
+      panel.innerHTML = `
+        <div class="detail-top">
+          <div>
+            <h2>${escapeHtml(v.title)}</h2>
+            <div style="color: var(--muted); font-size: 0.85rem; margin-top: 4px;">
+              Facebook ID: <code>${escapeHtml(v.id)}</code> &middot; Status: <strong>${escapeHtml(v.status)}</strong> &middot; Date: ${escapeHtml(v.date)}
+            </div>
+          </div>
+          <div class="links">
+            <a class="btn" href="${escapeAttr(v.fbUrl)}" target="_blank" rel="noopener">Facebook Video</a>
+            ${ytLink}
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <label>
+            YouTube Title
+            <input id="edit-title" type="text" value="${escapeAttr(v.title)}" />
+          </label>
+          <label>
+            Playlist
+            <input id="edit-playlist" type="text" value="${escapeAttr(v.playlist || "Scripture & Discipleship")}" />
+          </label>
+        </div>
+
+        <label>
+          YouTube Description
+          <textarea id="edit-desc">${escapeHtml(v.description || "")}</textarea>
+        </label>
+
+        <label>
+          Queue / Sync Notes
+          <input id="edit-notes" type="text" value="${escapeAttr(v.notes || "")}" />
+        </label>
+
+        <div class="actions">
+          <button class="btn primary" id="save-draft-btn" type="button">Apply Draft in Browser</button>
+          <button class="btn" id="copy-json-btn" type="button">Copy Video Metadata JSON</button>
+          <span class="status-msg" id="draft-status"></span>
+        </div>
+      `;
+
+      document.getElementById("save-draft-btn").addEventListener("click", () => {
+        v.title = document.getElementById("edit-title").value.trim() || v.title;
+        v.playlist = document.getElementById("edit-playlist").value.trim();
+        v.description = document.getElementById("edit-desc").value;
+        v.notes = document.getElementById("edit-notes").value;
+        document.getElementById("draft-status").textContent = "Updated in current browser session.";
+        renderStats();
+        renderList();
+      });
+
+      document.getElementById("copy-json-btn").addEventListener("click", async () => {
+        const payload = JSON.stringify({
+          id: v.id,
+          title: v.title,
+          playlist: v.playlist,
+          status: v.status,
+          fbUrl: v.fbUrl,
+          ytUrl: v.ytUrl,
+          description: v.description,
+          notes: v.notes
+        }, null, 2);
+        try {
+          await navigator.clipboard.writeText(payload);
+          document.getElementById("draft-status").textContent = "Copied metadata JSON to clipboard.";
+        } catch (_) {
+          document.getElementById("draft-status").textContent = "Clipboard unavailable in this browser context.";
+        }
+      });
+    }
+
+    function renderAll() {
+      videos = window.videos;
+      renderStats();
+      renderList();
+      renderDetail();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    document.getElementById("search-input")?.addEventListener("input", renderList);
+    document.getElementById("status-filter")?.addEventListener("change", renderList);
+
+    async function loadRepoStateIfAvailable() {
+      try {
+        const res = await fetch("./state.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const entries = Object.entries(data.videos || {});
+        if (!entries.length) return;
+
+        window.videos = entries.map(([id, item]) => ({
+          id: id,
+          title: item.title || `Facebook Video [${id}]`,
+          date: (item.uploaded_at || "").slice(0, 10) || "2026-12-15",
+          duration: "—",
+          sourceType: "Live / Reel",
+          fbUrl: `https://www.facebook.com/watch/?v=${id}`,
+          ytUrl: item.youtube_id && item.youtube_id !== "local_backlog"
+            ? `https://www.youtube.com/watch?v=${item.youtube_id}`
+            : "",
+          status: item.youtube_id && item.youtube_id !== "local_backlog"
+            ? "Uploaded"
+            : "Backlog",
+          playlist: "Scripture & Discipleship",
+          notes: item.youtube_id === "local_backlog"
+            ? "Queued in local backlog (C:\\Users\\sland\\Downloads\\PhilsLives)"
+            : `YouTube ID: ${item.youtube_id}`,
+          description: `Archived teaching from Dr. Phil Heath (${item.title || id}).`,
+          tags: ["Phil Heath", "Scripture", "Discipleship"],
+          clips: []
+        }));
+
+        if (typeof videos !== "undefined") {
+          videos = window.videos;
+        }
+        if (typeof selectedId !== "undefined" && window.videos.length) {
+          selectedId = window.videos[0].id;
+        }
+        if (typeof renderAll === "function") {
+          renderAll();
+        } else {
+          const list = document.getElementById("repo-video-list");
+          if (list) {
+            list.innerHTML = window.videos
+              .map(v => `<li><strong>${v.title}</strong> (${v.status})</li>`)
+              .join("");
+          }
+        }
+      } catch (_) {
+        // Keep built-in items when running offline or from file://
+      }
+    }
+    window.addEventListener("DOMContentLoaded", loadRepoStateIfAvailable);
+  </script>
 </body>
 </html>
