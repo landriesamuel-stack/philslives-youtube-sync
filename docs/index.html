@@ -1,25 +1,67 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
   <title>Scripture &amp; Discipleship Studio — Dr. Phil Heath</title>
+  <script>
+    // Set theme before first paint to avoid a flash of the wrong theme.
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem("studio-theme"); } catch (e) {}
+      var theme = stored === "dark" || stored === "light"
+        ? stored
+        : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <style>
     :root {
       --bg: #f6f4ef;
       --surface: #ffffff;
       --surface-alt: #fbfaf7;
       --ink: #1b2220;
-      --muted: #596561;
+      --muted: #4f5a56;
       --border: #dfd9ce;
       --accent: #1d4ed8;
+      --accent-ink: #1d4ed8;
       --accent-soft: #eff6ff;
-      --ok-bg: #ecfdf5;
+      --on-accent: #ffffff;
+      --ok-bg: #d1fae5;
       --ok-ink: #065f46;
-      --warn-bg: #fffbeb;
+      --ok-border: #6ee7b7;
+      --warn-bg: #fef3c7;
       --warn-ink: #92400e;
+      --warn-border: #fcd34d;
       --err-bg: #fef2f2;
       --err-ink: #991b1b;
+      --err-border: #fecaca;
+      --over-ink: #b91c1c;
+      --shadow: 0 1px 3px rgba(27, 34, 32, 0.08);
+    }
+    :root[data-theme="dark"] {
+      --bg: #171512;
+      --surface: #221f1a;
+      --surface-alt: #2a2620;
+      --ink: #f3efe6;
+      --muted: #c2bbaa;
+      --border: #423b31;
+      --accent: #2563eb;
+      --accent-ink: #93b8ff;
+      --accent-soft: #1e2a45;
+      --on-accent: #ffffff;
+      --ok-bg: #0c2b21;
+      --ok-ink: #6ee7b7;
+      --ok-border: #166534;
+      --warn-bg: #33270e;
+      --warn-ink: #fcd34d;
+      --warn-border: #92400e;
+      --err-bg: #3a1512;
+      --err-ink: #fca5a5;
+      --err-border: #7f1d1d;
+      --over-ink: #f87171;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
     }
     * { box-sizing: border-box; }
     body {
@@ -41,7 +83,8 @@
     }
     header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
     header p { margin: 2px 0 0; font-size: 0.88rem; color: var(--muted); }
-    .stats { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.84rem; }
+    .header-side { display: grid; gap: 8px; justify-items: end; }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 0.84rem; }
     .pill {
       background: var(--surface-alt);
       border: 1px solid var(--border);
@@ -49,6 +92,22 @@
       padding: 5px 12px;
       font-weight: 600;
     }
+    .progress-wrap { width: min(340px, 80vw); }
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .progress-label { font-size: 0.78rem; color: var(--muted); margin-top: 3px; text-align: right; }
     .banner {
       max-width: 1280px;
       margin: 14px auto 0;
@@ -56,7 +115,7 @@
       border-radius: 10px;
       background: var(--err-bg);
       color: var(--err-ink);
-      border: 1px solid #fecaca;
+      border: 1px solid var(--err-border);
       display: none;
       font-size: 0.88rem;
       font-weight: 600;
@@ -68,14 +127,15 @@
       display: grid;
       grid-template-columns: 360px 1fr;
       gap: 20px;
+      align-items: start;
     }
-    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      overflow: hidden;
+      box-shadow: var(--shadow);
     }
+    .list-panel { overflow: hidden; }
     .controls {
       padding: 14px;
       border-bottom: 1px solid var(--border);
@@ -83,9 +143,11 @@
       gap: 10px;
       background: var(--surface-alt);
     }
+    .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .result-count { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
     input[type="search"], select, input[type="text"], textarea {
       width: 100%;
-      padding: 8px 10px;
+      padding: 9px 11px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font: inherit;
@@ -93,6 +155,11 @@
       color: var(--ink);
     }
     textarea { min-height: 110px; resize: vertical; }
+    input::placeholder { color: var(--muted); }
+    :focus-visible {
+      outline: 2px solid var(--accent-ink);
+      outline-offset: 2px;
+    }
     .video-list {
       list-style: none;
       margin: 0;
@@ -101,8 +168,9 @@
       overflow-y: auto;
     }
     .video-item {
-      padding: 12px 14px;
+      padding: 13px 14px;
       border-bottom: 1px solid var(--border);
+      border-left: 4px solid transparent;
       cursor: pointer;
       display: grid;
       gap: 4px;
@@ -110,10 +178,9 @@
     .video-item:hover { background: var(--surface-alt); }
     .video-item.active {
       background: var(--accent-soft);
-      border-left: 4px solid var(--accent);
-      padding-left: 10px;
+      border-left-color: var(--accent);
     }
-    .video-title { font-weight: 600; font-size: 0.94rem; }
+    .video-title { font-weight: 600; font-size: 0.94rem; overflow-wrap: anywhere; }
     .video-meta {
       display: flex;
       justify-content: space-between;
@@ -126,16 +193,20 @@
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-weight: 600;
+      border: 1px solid transparent;
+      font-weight: 700;
       font-size: 0.74rem;
+      white-space: nowrap;
     }
-    .badge.uploaded { background: var(--ok-bg); color: var(--ok-ink); }
-    .badge.backlog { background: var(--warn-bg); color: var(--warn-ink); }
+    .badge.uploaded { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+    .badge.backlog { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
+    .list-empty { padding: 22px 16px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
     .detail {
       padding: 20px 24px;
       display: grid;
       gap: 16px;
       align-content: start;
+      scroll-margin-top: 16px;
     }
     .detail-top {
       display: flex;
@@ -146,11 +217,14 @@
       border-bottom: 1px solid var(--border);
       padding-bottom: 14px;
     }
-    .detail-top h2 { margin: 0; font-size: 1.25rem; }
+    .detail-top h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+    .detail-meta { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
     .links { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn {
-      display: inline-block;
-      padding: 7px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 13px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -159,20 +233,46 @@
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
+      font-family: inherit;
     }
+    .btn:hover { background: var(--surface-alt); border-color: var(--muted); }
     .btn.primary {
       background: var(--accent);
       border-color: var(--accent);
-      color: #fff;
+      color: var(--on-accent);
     }
+    .btn.primary:hover { filter: brightness(1.1); background: var(--accent); }
     .field-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
     }
     label { display: grid; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    .title-counter { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .title-counter.over { color: var(--over-ink); }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .status-msg { font-size: 0.84rem; color: var(--ok-ink); font-weight: 600; }
+    .muted-note { color: var(--muted); margin: 0; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; padding: 0 12px; }
+      header { padding: 14px 16px; }
+      .header-side { justify-items: start; }
+      .progress-label { text-align: left; }
+      .list-panel { overflow: visible; }
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        border-radius: 12px 12px 0 0;
+      }
+      .video-list { max-height: 52vh; }
+      .detail { padding: 16px; }
+      /* 16px inputs stop iOS Safari auto-zoom; 44px targets for thumbs */
+      input[type="search"], select, input[type="text"], textarea { font-size: 16px; min-height: 44px; }
+      .btn { min-height: 44px; padding: 10px 14px; }
+      .video-item { padding: 15px 14px; }
+    }
   </style>
 </head>
 <body>
@@ -181,44 +281,121 @@
       <h1>Scripture &amp; Discipleship with Dr. Phil Heath</h1>
       <p>Shared archive &amp; metadata studio &middot; Synced with <code>state.json</code></p>
     </div>
-    <div class="stats" id="studio-stats"></div>
+    <div class="header-side">
+      <div class="stats" id="studio-stats">
+        <button class="btn" id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
+        <button class="btn" id="download-state-btn" type="button">Download state.json</button>
+      </div>
+      <div class="progress-wrap" id="upload-progress" hidden>
+        <div class="progress-track" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-label" id="progress-label"></div>
+      </div>
+    </div>
   </header>
 
-  <div class="banner" id="error-banner"></div>
+  <div class="banner" id="error-banner" role="alert"></div>
 
   <main class="layout">
-    <section class="panel">
+    <section class="panel list-panel">
       <div class="controls">
-        <input id="search-input" type="search" placeholder="Search title, ID, or notes..." />
-        <select id="status-filter">
-          <option value="all">All videos</option>
-          <option value="Backlog">Backlog</option>
-          <option value="Uploaded">Uploaded</option>
-        </select>
+        <input id="search-input" type="search" placeholder="Search title, ID, or notes..." aria-label="Search videos" />
+        <div class="controls-row">
+          <select id="status-filter" aria-label="Filter by status">
+            <option value="all">All videos</option>
+            <option value="Backlog">Backlog</option>
+            <option value="Uploaded">Uploaded</option>
+          </select>
+          <select id="sort-select" aria-label="Sort videos">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title A–Z</option>
+          </select>
+        </div>
+        <div class="result-count" id="result-count" aria-live="polite"></div>
       </div>
-      <ul id="repo-video-list" class="video-list"></ul>
+      <ul id="repo-video-list" class="video-list" role="listbox" aria-label="Videos">
+        <li class="list-empty">Loading state.json…</li>
+      </ul>
     </section>
 
     <section class="panel detail" id="detail-panel">
-      <p style="color: var(--muted); margin: 0;">Select a video from the list to inspect or draft YouTube metadata.</p>
+      <p class="muted-note">Loading…</p>
     </section>
   </main>
 
-  <script>
-    window.videos = window.videos || [];
-    var videos = window.videos;
-    var selectedId = null;
+  <datalist id="playlist-presets">
+    <option value="Scripture &amp; Discipleship"></option>
+    <option value="Treasure and Genius in Genesis"></option>
+    <option value="Leadership &amp; Culture"></option>
+    <option value="Spiritual Warfare &amp; Discernment"></option>
+  </datalist>
 
+  <script>
+    "use strict";
+    var BOOK_FOOTER = "\n\nTreasure and Genius in Genesis \u2014 https://a.co/d/j6uewR5";
+    var BOOK_URL = "https://a.co/d/j6uewR5";
+    var TITLE_LIMIT = 100;
+
+    window.videos = window.videos || [];
+    var selectedId = null;
+    var loaded = false;
+
+    /* ---------- theme ---------- */
+    function currentTheme() {
+      return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    }
+    function applyTheme(theme, persist) {
+      document.documentElement.setAttribute("data-theme", theme);
+      var btn = document.getElementById("theme-toggle");
+      if (btn) {
+        btn.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+        btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+      }
+      if (persist) {
+        try { localStorage.setItem("studio-theme", theme); } catch (e) {}
+      }
+    }
+    document.getElementById("theme-toggle").addEventListener("click", function () {
+      applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
+    });
+    // Follow the OS while the user hasn't made an explicit choice.
+    if (window.matchMedia) {
+      var mq = window.matchMedia("(prefers-color-scheme: dark)");
+      var onSystemChange = function (e) {
+        var stored = null;
+        try { stored = localStorage.getItem("studio-theme"); } catch (err) {}
+        if (stored !== "dark" && stored !== "light") {
+          applyTheme(e.matches ? "dark" : "light", false);
+        }
+      };
+      if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
+    }
+    applyTheme(currentTheme(), false);
+
+    /* ---------- helpers ---------- */
     function showError(msg) {
-      const el = document.getElementById("error-banner");
+      var el = document.getElementById("error-banner");
       if (!el) return;
       el.textContent = msg;
       el.style.display = "block";
     }
 
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
     function cleanStudioTitle(raw, id) {
       if (!raw) return id ? "Facebook Video [" + id + "]" : "Archived Teaching";
-      let s = String(raw).trim();
+      var s = String(raw).trim();
       s = s.replace(/\s*\[[^\]]+\]\s*$/, "").trim();
       s = s.replace(/^\d{8}\s*(?:\|?\s*[-–—]+\s*|\s+)/, "").trim();
       s = s.replace(/^\d{8}\b[^|\r\n]*\|\s*/, "").trim();
@@ -231,431 +408,395 @@
       return s || (id ? "Facebook Video [" + id + "]" : String(raw).trim());
     }
 
-    function getFilteredVideos() {
-      const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-      const status = document.getElementById("status-filter")?.value || "all";
-      return (window.videos || []).filter(v => {
-        const matchesStatus = status === "all" || v.status === status;
-        const hay = `${v.title} ${v.id} ${v.notes} ${v.description}`.toLowerCase();
-        return matchesStatus && (!q || hay.includes(q));
-      });
+    function formatDuration(sec) {
+      var n = Number(sec);
+      if (!isFinite(n) || n <= 0) return "";
+      n = Math.round(n);
+      var h = Math.floor(n / 3600);
+      var m = Math.floor((n % 3600) / 60);
+      var s = n % 60;
+      var mm = h ? String(m).padStart(2, "0") : String(m);
+      return (h ? h + ":" : "") + mm + ":" + String(s).padStart(2, "0");
     }
 
+    /* ---------- data ---------- */
+    function mapStateEntry(id, item) {
+      item = item || {};
+      var uploaded = !!(item.youtube_id && item.youtube_id !== "local_backlog");
+      // Prefer the original Facebook upload date over sync timestamps.
+      var date = String(
+        item.upload_date || item.date || item.published_at ||
+        item.recorded_date || item.uploaded_at || ""
+      ).slice(0, 10);
+      return {
+        id: id,
+        raw: item,
+        title: item.title || "Facebook Video [" + id + "]",
+        date: date || "—",
+        duration: formatDuration(item.duration_sec),
+        fbUrl: "https://www.facebook.com/watch/?v=" + id,
+        ytUrl: uploaded ? "https://www.youtube.com/watch?v=" + item.youtube_id : "",
+        status: uploaded ? "Uploaded" : "Backlog",
+        playlist: item.playlist || "Scripture & Discipleship",
+        notes: item.notes || (item.youtube_id === "local_backlog"
+          ? "Queued in local backlog (C:\\Users\\sland\\Downloads\\PhilsLives)"
+          : "YouTube ID: " + item.youtube_id),
+        description: item.description ||
+          "Archived teaching from Dr. Phil Heath (" + (item.title || id) + ").",
+        draft: null,      // unsaved edits, kept while switching videos
+        extraDirty: false // playlist/notes edited (not native state.json fields)
+      };
+    }
+
+    function getFilteredVideos() {
+      var q = (document.getElementById("search-input").value || "").trim().toLowerCase();
+      var status = document.getElementById("status-filter").value || "all";
+      var sort = document.getElementById("sort-select").value || "newest";
+      var items = (window.videos || []).filter(function (v) {
+        var matchesStatus = status === "all" || v.status === status;
+        var hay = (v.title + " " + v.id + " " + v.notes + " " + v.description).toLowerCase();
+        return matchesStatus && (!q || hay.indexOf(q) !== -1);
+      });
+      items.sort(function (a, b) {
+        if (sort === "title") return a.title.localeCompare(b.title);
+        if (sort === "oldest") return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+        return a.date > b.date ? -1 : a.date < b.date ? 1 : 0; // newest
+      });
+      return items;
+    }
+
+    function selectedVideo() {
+      return (window.videos || []).find(function (v) { return v.id === selectedId; }) || null;
+    }
+
+    /* ---------- rendering ---------- */
     function renderStats() {
-      const all = window.videos || [];
-      const uploaded = all.filter(v => v.status === "Uploaded").length;
-      const backlog = all.filter(v => v.status !== "Uploaded").length;
-      const statsEl = document.getElementById("studio-stats");
-      if (statsEl) {
-        statsEl.innerHTML = `
-          <span class="pill">Total: ${all.length}</span>
-          <span class="pill">Uploaded: ${uploaded}</span>
-          <span class="pill">Backlog: ${backlog}</span>
-        `;
+      var all = window.videos || [];
+      var uploaded = all.filter(function (v) { return v.status === "Uploaded"; }).length;
+      var backlog = all.length - uploaded;
+      var statsEl = document.getElementById("studio-stats");
+      // Keep the theme/download buttons; replace only the pills before them.
+      statsEl.querySelectorAll(".pill").forEach(function (p) { p.remove(); });
+      var html =
+        '<span class="pill">Total: ' + all.length + "</span>" +
+        '<span class="pill">Uploaded: ' + uploaded + "</span>" +
+        '<span class="pill">Backlog: ' + backlog + "</span>";
+      statsEl.insertAdjacentHTML("afterbegin", html);
+
+      var wrap = document.getElementById("upload-progress");
+      if (all.length) {
+        var pct = Math.round((uploaded / all.length) * 100);
+        wrap.hidden = false;
+        document.getElementById("progress-fill").style.width = pct + "%";
+        document.getElementById("progress-track").setAttribute("aria-valuenow", String(pct));
+        document.getElementById("progress-label").textContent =
+          uploaded + " of " + all.length + " uploaded (" + pct + "%)";
+      } else {
+        wrap.hidden = true;
       }
     }
 
     function renderList() {
-      const list = document.getElementById("repo-video-list");
-      if (!list) return;
-      const items = getFilteredVideos();
+      var list = document.getElementById("repo-video-list");
+      var countEl = document.getElementById("result-count");
+      if (!loaded) return;
+      var items = getFilteredVideos();
+      countEl.textContent = "Showing " + items.length + " of " + (window.videos || []).length + " videos";
+
       if (!items.length) {
-        list.innerHTML = `<li class="video-item" style="color: var(--muted);">No matching videos.</li>`;
+        list.innerHTML =
+          '<li class="list-empty"><span>No matching videos.</span>' +
+          '<button class="btn" id="clear-search-btn" type="button">Clear search &amp; filters</button></li>';
+        document.getElementById("clear-search-btn").addEventListener("click", function () {
+          document.getElementById("search-input").value = "";
+          document.getElementById("status-filter").value = "all";
+          renderList();
+          renderDetail();
+        });
         return;
       }
-      if (!items.some(v => v.id === selectedId)) {
+      if (!items.some(function (v) { return v.id === selectedId; })) {
         selectedId = items[0].id;
       }
-      list.innerHTML = items.map(v => {
-        const badgeClass = v.status === "Uploaded" ? "uploaded" : "backlog";
-        return `
-          <li class="video-item ${v.id === selectedId ? "active" : ""}" data-id="${escapeAttr(v.id)}">
-            <div class="video-title">${escapeHtml(v.title)}</div>
-            <div class="video-meta">
-              <span>ID: ${escapeHtml(v.id)} &middot; ${escapeHtml(v.date)}</span>
-              <span class="badge ${badgeClass}">${escapeHtml(v.status)}</span>
-            </div>
-          </li>
-        `;
+      list.innerHTML = items.map(function (v) {
+        var badgeClass = v.status === "Uploaded" ? "uploaded" : "backlog";
+        var meta = "ID: " + escapeHtml(v.id) + " &middot; " + escapeHtml(v.date) +
+          (v.duration ? " &middot; " + escapeHtml(v.duration) : "");
+        return (
+          '<li class="video-item' + (v.id === selectedId ? " active" : "") + '"' +
+          ' data-id="' + escapeAttr(v.id) + '" tabindex="0" role="option"' +
+          ' aria-selected="' + (v.id === selectedId ? "true" : "false") + '">' +
+            '<div class="video-title">' + escapeHtml(v.title) + "</div>" +
+            '<div class="video-meta"><span>' + meta + "</span>" +
+            '<span class="badge ' + badgeClass + '">' + escapeHtml(v.status) + "</span></div>" +
+          "</li>"
+        );
       }).join("");
 
-      list.querySelectorAll(".video-item[data-id]").forEach(el => {
-        el.addEventListener("click", () => {
-          selectedId = el.getAttribute("data-id");
-          renderAll();
+      list.querySelectorAll(".video-item[data-id]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          selectVideo(el.getAttribute("data-id"), true);
+        });
+        el.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            selectVideo(el.getAttribute("data-id"), true);
+          }
         });
       });
     }
 
+    function fieldValue(v, key) {
+      return v.draft && v.draft[key] != null ? v.draft[key] : v[key];
+    }
+
     function renderDetail() {
-      const panel = document.getElementById("detail-panel");
-      if (!panel) return;
-      const v = (window.videos || []).find(item => item.id === selectedId);
+      var panel = document.getElementById("detail-panel");
+      if (!loaded) return;
+      var v = selectedVideo();
       if (!v) {
-        panel.innerHTML = `<p style="color: var(--muted); margin: 0;">No video selected.</p>`;
+        panel.innerHTML = '<p class="muted-note">No video selected.</p>';
         return;
       }
-      const ytLink = v.ytUrl
-        ? `<a class="btn" href="${escapeAttr(v.ytUrl)}" target="_blank" rel="noopener">Open on YouTube</a>`
+      var ytLink = v.ytUrl
+        ? '<a class="btn" href="' + escapeAttr(v.ytUrl) + '" target="_blank" rel="noopener">Open on YouTube</a>'
         : "";
 
-      panel.innerHTML = `
-        <div class="detail-top">
-          <div>
-            <h2>${escapeHtml(v.title)}</h2>
-            <div style="color: var(--muted); font-size: 0.85rem; margin-top: 4px;">
-              Facebook ID: <code>${escapeHtml(v.id)}</code> &middot; Status: <strong>${escapeHtml(v.status)}</strong> &middot; Date: ${escapeHtml(v.date)}
-            </div>
-          </div>
-          <div class="links">
-            <a class="btn" href="${escapeAttr(v.fbUrl)}" target="_blank" rel="noopener">Facebook Video</a>
-            ${ytLink}
-          </div>
-        </div>
+      panel.innerHTML =
+        '<div class="detail-top">' +
+          "<div>" +
+            "<h2>" + escapeHtml(v.title) + "</h2>" +
+            '<div class="detail-meta">Facebook ID: <code>' + escapeHtml(v.id) + "</code>" +
+            " &middot; Status: <strong>" + escapeHtml(v.status) + "</strong>" +
+            " &middot; Date: " + escapeHtml(v.date) +
+            (v.duration ? " &middot; Duration: " + escapeHtml(v.duration) : "") +
+            "</div>" +
+          "</div>" +
+          '<div class="links">' +
+            '<a class="btn" href="' + escapeAttr(v.fbUrl) + '" target="_blank" rel="noopener">Facebook Video</a>' +
+            ytLink +
+          "</div>" +
+        "</div>" +
 
-        <div class="field-grid">
-          <label>
-            YouTube Title
-            <input id="edit-title" type="text" value="${escapeAttr(v.title)}" />
-          </label>
-          <label>
-            Playlist
-            <input id="edit-playlist" list="playlist-presets" type="text" value="${escapeAttr(v.playlist || "Scripture & Discipleship")}" list="playlist-presets">
-          </label>
-        </div>
+        '<div class="field-grid">' +
+          "<label>YouTube Title" +
+            '<input id="edit-title" type="text" value="' + escapeAttr(fieldValue(v, "title")) + '" />' +
+            '<span class="title-counter" id="yt-title-counter"></span>' +
+          "</label>" +
+          "<label>Playlist" +
+            '<input id="edit-playlist" list="playlist-presets" type="text" value="' +
+              escapeAttr(fieldValue(v, "playlist")) + '" />' +
+          "</label>" +
+        "</div>" +
 
-        <label>
-          YouTube Description
-          <textarea id="edit-desc">${escapeHtml(v.description || "")}</textarea>
-        </label>
+        "<label>YouTube Description" +
+          '<textarea id="edit-desc">' + escapeHtml(fieldValue(v, "description")) + "</textarea>" +
+        "</label>" +
 
-        <label>
-          Queue / Sync Notes
-          <input id="edit-notes" type="text" value="${escapeAttr(v.notes || "")}" />
-        </label>
+        "<label>Queue / Sync Notes" +
+          '<input id="edit-notes" type="text" value="' + escapeAttr(fieldValue(v, "notes")) + '" />' +
+        "</label>" +
 
-        <div class="actions">
-          <button class="btn primary" id="save-draft-btn" type="button">Apply Draft in Browser</button>
-          <button class="btn" id="clean-title-btn" type="button">Clean Title</button>
-          <button class="btn" id="copy-json-btn" type="button">Copy Video Metadata JSON</button>
-          <span class="status-msg" id="draft-status"></span>
-        </div>
-      `;
+        '<div class="actions">' +
+          '<button class="btn primary" id="save-draft-btn" type="button">Apply Draft in Browser</button>' +
+          '<button class="btn" id="clean-title-btn" type="button">Clean Title</button>' +
+          '<button class="btn" id="btn-add-book-footer" type="button">+ Book Footer</button>' +
+          '<button class="btn" id="copy-json-btn" type="button">Copy Video Metadata JSON</button>' +
+          '<span class="status-msg" id="draft-status" aria-live="polite"></span>' +
+        "</div>";
 
-      document.getElementById("save-draft-btn").addEventListener("click", () => {
-        v.title = document.getElementById("edit-title").value.trim() || v.title;
-        v.playlist = document.getElementById("edit-playlist").value.trim();
+      var titleInput = document.getElementById("edit-title");
+      var counter = document.getElementById("yt-title-counter");
+      function refreshCounter() {
+        var n = titleInput.value.length;
+        counter.textContent = n + " / " + TITLE_LIMIT + " characters" +
+          (n > TITLE_LIMIT ? " — over YouTube's limit" : "");
+        counter.classList.toggle("over", n > TITLE_LIMIT);
+      }
+      refreshCounter();
+
+      // Keep unsaved edits while switching videos / re-rendering.
+      ["edit-title", "edit-playlist", "edit-desc", "edit-notes"].forEach(function (id) {
+        document.getElementById(id).addEventListener("input", function () {
+          v.draft = {
+            title: titleInput.value,
+            playlist: document.getElementById("edit-playlist").value,
+            description: document.getElementById("edit-desc").value,
+            notes: document.getElementById("edit-notes").value
+          };
+          if (id === "edit-title") refreshCounter();
+        });
+      });
+
+      function setStatus(msg) {
+        var el = document.getElementById("draft-status");
+        if (el) el.textContent = msg;
+      }
+
+      document.getElementById("save-draft-btn").addEventListener("click", function () {
+        var newPlaylist = document.getElementById("edit-playlist").value.trim();
+        var newNotes = document.getElementById("edit-notes").value;
+        if (newPlaylist !== v.playlist || newNotes !== v.notes) v.extraDirty = true;
+        v.title = titleInput.value.trim() || v.title;
+        v.playlist = newPlaylist;
         v.description = document.getElementById("edit-desc").value;
-        v.notes = document.getElementById("edit-notes").value;
-        document.getElementById("draft-status").textContent = "Updated in current browser session.";
+        v.notes = newNotes;
+        v.draft = null;
         renderStats();
         renderList();
+        renderDetail();
+        setStatus("Updated in current browser session.");
       });
 
-      document.getElementById("clean-title-btn").addEventListener("click", () => {
-        const titleInput = document.getElementById("edit-title");
-        const cleaned = cleanStudioTitle(titleInput.value, v.id);
-        titleInput.value = cleaned;
-        v.title = cleaned;
-        document.getElementById("draft-status").textContent = "Cleaned title in current browser session.";
-        renderStats();
-        renderList();
+      document.getElementById("clean-title-btn").addEventListener("click", function () {
+        titleInput.value = cleanStudioTitle(titleInput.value, v.id);
+        titleInput.dispatchEvent(new Event("input", { bubbles: true }));
+        setStatus("Title cleaned — Apply Draft to keep it.");
       });
 
-      document.getElementById("copy-json-btn").addEventListener("click", async () => {
-        const payload = JSON.stringify({
+      document.getElementById("btn-add-book-footer").addEventListener("click", function () {
+        var descEl = document.getElementById("edit-desc");
+        if (descEl.value.indexOf(BOOK_URL) !== -1) {
+          setStatus("Book footer is already in the description.");
+          return;
+        }
+        descEl.value = descEl.value.replace(/\s+$/, "") + BOOK_FOOTER;
+        descEl.dispatchEvent(new Event("input", { bubbles: true }));
+        setStatus("Book footer added — Apply Draft to keep it.");
+      });
+
+      document.getElementById("copy-json-btn").addEventListener("click", function () {
+        var payload = JSON.stringify({
           id: v.id,
-          title: v.title,
-          playlist: v.playlist,
+          title: fieldValue(v, "title"),
+          playlist: fieldValue(v, "playlist"),
           status: v.status,
           fbUrl: v.fbUrl,
           ytUrl: v.ytUrl,
-          description: v.description,
-          notes: v.notes
+          description: fieldValue(v, "description"),
+          notes: fieldValue(v, "notes")
         }, null, 2);
-        try {
-          await navigator.clipboard.writeText(payload);
-          document.getElementById("draft-status").textContent = "Copied metadata JSON to clipboard.";
-        } catch (_) {
-          document.getElementById("draft-status").textContent = "Clipboard unavailable in this browser context.";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payload).then(
+            function () { setStatus("Copied metadata JSON to clipboard."); },
+            function () { setStatus("Clipboard unavailable in this browser context."); }
+          );
+        } else {
+          setStatus("Clipboard unavailable in this browser context.");
         }
       });
     }
 
     function renderAll() {
-      videos = window.videos;
       renderStats();
       renderList();
       renderDetail();
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function selectVideo(id, scrollDetail) {
+      selectedId = id;
+      renderList();
+      renderDetail();
+      if (scrollDetail && window.matchMedia("(max-width: 900px)").matches) {
+        document.getElementById("detail-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/'/g, "&#39;");
+    /* ---------- export ---------- */
+    function buildExportState() {
+      var videos = {};
+      (window.videos || []).forEach(function (v) {
+        // Start from the original entry so pipeline fields
+        // (youtube_id, upload_date, last_synced, duration_sec, ...) survive.
+        var entry = Object.assign({}, v.raw);
+        entry.title = v.title;
+        entry.description = v.description;
+        // playlist/notes aren't native state.json fields; only write them
+        // back if the user actually edited them this session.
+        if (v.extraDirty) {
+          entry.playlist = v.playlist;
+          entry.notes = v.notes;
+        }
+        videos[v.id] = entry;
+      });
+      return { videos: videos };
     }
 
-    document.getElementById("search-input")?.addEventListener("input", renderList);
-    document.getElementById("status-filter")?.addEventListener("change", renderList);
+    document.getElementById("download-state-btn").addEventListener("click", function () {
+      var text = JSON.stringify(buildExportState(), null, 2);
+      var blob = new Blob([text], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "state.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
 
+    /* ---------- controls & keyboard ---------- */
+    document.getElementById("search-input").addEventListener("input", function () {
+      renderList();
+      renderDetail();
+    });
+    document.getElementById("status-filter").addEventListener("change", function () {
+      renderList();
+      renderDetail();
+    });
+    document.getElementById("sort-select").addEventListener("change", function () {
+      renderList();
+      renderDetail();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      var t = e.target;
+      var tag = t && t.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+      var items = getFilteredVideos();
+      if (!items.length) return;
+      var idx = items.findIndex(function (v) { return v.id === selectedId; });
+      var next = e.key === "ArrowDown"
+        ? Math.min(idx + 1, items.length - 1)
+        : Math.max(idx - 1, 0);
+      if (next === idx) return;
+      e.preventDefault();
+      selectVideo(items[next].id, false);
+      var el = document.querySelector('.video-item[data-id="' + items[next].id + '"]');
+      if (el) el.scrollIntoView({ block: "nearest" });
+    });
+
+    /* ---------- load ---------- */
     async function loadRepoStateIfAvailable() {
       try {
-        const res = await fetch("./state.json", { cache: "no-store" });
+        var res = await fetch("./state.json", { cache: "no-store" });
         if (!res.ok) {
-          showError(`Could not load state.json (HTTP ${res.status}).`);
+          loaded = true;
+          showError("Could not load state.json (HTTP " + res.status + ").");
+          renderAll();
           return;
         }
-        const data = await res.json();
-        const entries = Object.entries(data.videos || {});
+        var data = await res.json();
+        var entries = Object.entries(data.videos || {});
+        loaded = true;
         if (!entries.length) {
           showError("state.json loaded, but no videos entries were found.");
+          renderAll();
           return;
         }
-
-        window.videos = entries.map(([id, item]) => ({
-          id: id,
-          title: item.title || `Facebook Video [${id}]`,
-          date: (item.uploaded_at || "").slice(0, 10) || "2026-12-15",
-          duration: "—",
-          sourceType: "Live / Reel",
-          fbUrl: `https://www.facebook.com/watch/?v=${id}`,
-          ytUrl: item.youtube_id && item.youtube_id !== "local_backlog"
-            ? `https://www.youtube.com/watch?v=${item.youtube_id}`
-            : "",
-          status: item.youtube_id && item.youtube_id !== "local_backlog"
-            ? "Uploaded"
-            : "Backlog",
-          playlist: "Scripture & Discipleship",
-          notes: item.youtube_id === "local_backlog"
-            ? "Queued in local backlog (C:\\Users\\sland\\Downloads\\PhilsLives)"
-            : `YouTube ID: ${item.youtube_id}`,
-          description: `Archived teaching from Dr. Phil Heath (${item.title || id}).`,
-          tags: ["Phil Heath", "Scripture", "Discipleship"],
-          clips: []
-        }));
-
-        videos = window.videos;
-        selectedId = window.videos[0].id;
+        window.videos = entries.map(function (pair) { return mapStateEntry(pair[0], pair[1]); });
+        // Default selection follows the default sort (newest first).
+        var sorted = getFilteredVideos();
+        selectedId = sorted.length ? sorted[0].id : window.videos[0].id;
         renderAll();
       } catch (err) {
-        showError(`Error loading state.json: ${err && err.message ? err.message : err}`);
+        loaded = true;
+        showError("Error loading state.json: " + (err && err.message ? err.message : err));
+        renderAll();
       }
     }
-    window.addEventListener("DOMContentLoaded", loadRepoStateIfAvailable);
+    loadRepoStateIfAvailable();
   </script>
-<script>
-(function () {
-  function downloadCurrentState() {
-    const payload = window.__STUDIO_STATE__ || window.studioState || window.state || null;
-    const text = JSON.stringify(payload || { exported_at: new Date().toISOString() }, null, 2);
-    const blob = new Blob([text], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "state.json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  window.addEventListener("DOMContentLoaded", function () {
-    const btn = document.createElement("button");
-    btn.id = "download-state-btn";
-    btn.type = "button";
-    btn.textContent = "Download state.json";
-    btn.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:9999;padding:8px 12px;border-radius:6px;border:1px solid #444;background:#18181b;color:#fff;font-size:12px;cursor:pointer;";
-    btn.addEventListener("click", downloadCurrentState);
-    document.body.appendChild(btn);
-  });
-})();
-</script>
-
-<datalist id="playlist-presets">
-  <option value="Scripture &amp; Discipleship"></option>
-  <option value="Treasure and Genius in Genesis"></option>
-  <option value="Leadership &amp; Culture"></option>
-  <option value="Spiritual Warfare &amp; Discernment"></option>
-</datalist>
-<script>
-(function () {
-  var BOOK_FOOTER = "\n\nTreasure and Genius in Genesis \u2014 https://a.co/d/j6uewR5";
-  function wireUi() {
-    var titleEl = document.querySelector('input[id*="title" i], input[name*="title" i], textarea[id*="title" i], textarea[name*="title" i]');
-    var descEl = document.querySelector('textarea[id*="desc" i], textarea[name*="desc" i]');
-    var playlistEl = document.querySelector('input[id*="playlist" i], input[name*="playlist" i]');
-    if (playlistEl && !playlistEl.getAttribute("list")) {
-      playlistEl.setAttribute("list", "playlist-presets");
-    }
-    if (titleEl && !document.getElementById("yt-title-counter")) {
-      var counter = document.createElement("div");
-      counter.id = "yt-title-counter";
-      counter.style.cssText = "font-size:12px;margin-top:4px;opacity:0.9;";
-      var refresh = function () {
-        var n = (titleEl.value || "").length;
-        counter.textContent = n + " / 100 characters";
-        counter.style.color = n > 100 ? "#f87171" : "#9ca3af";
-      };
-      titleEl.addEventListener("input", refresh);
-      titleEl.insertAdjacentElement("afterend", counter);
-      refresh();
-    }
-    var firstBtn = document.querySelector("button");
-    var bar = firstBtn ? firstBtn.parentElement : null;
-    if (bar && descEl && !document.getElementById("btn-add-book-footer")) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "btn-add-book-footer";
-      btn.textContent = "+ Book Footer";
-      btn.className = firstBtn ? firstBtn.className : "";
-      btn.onclick = function () {
-        if ((descEl.value || "").indexOf("https://a.co/d/j6uewR5") === -1) {
-          descEl.value = (descEl.value || "").replace(/\s+$/, "") + BOOK_FOOTER;
-          descEl.dispatchEvent(new Event("input", { bubbles: true }));
-          descEl.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      };
-      bar.appendChild(btn);
-    }
-  }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", wireUi);
-  } else {
-    wireUi();
-  }
-  new MutationObserver(wireUi).observe(document.documentElement, { childList: true, subtree: true });
-})();
-</script>
-<!-- STUDIO_HELPERS_START -->
-<script>
-(function () {
-  var BOOK_FOOTER = "\n\nTreasure and Genius in Genesis \u2014 https://a.co/d/j6uewR5";
-
-  function applyStudioHelpers() {
-    var titleEl = document.getElementById("edit-title");
-    var descEl = document.getElementById("edit-desc");
-    var playlistEl = document.getElementById("edit-playlist");
-    var copyBtn = document.getElementById("copy-json-btn");
-    var actionRow = copyBtn ? copyBtn.parentElement : null;
-
-    if (playlistEl && playlistEl.getAttribute("list") !== "playlist-presets") {
-      playlistEl.setAttribute("list", "playlist-presets");
-    }
-
-    if (titleEl && !document.getElementById("yt-title-counter")) {
-      var counter = document.createElement("div");
-      counter.id = "yt-title-counter";
-      counter.style.cssText = "font-size:12px;margin-top:4px;opacity:0.9;";
-      var updateCount = function () {
-        var len = (titleEl.value || "").length;
-        counter.textContent = len + " / 100 characters";
-        counter.style.color = len > 100 ? "#f87171" : "#9ca3af";
-      };
-      titleEl.addEventListener("input", updateCount);
-      titleEl.insertAdjacentElement("afterend", counter);
-      updateCount();
-    }
-
-    if (actionRow && descEl && !document.getElementById("btn-add-book-footer")) {
-      var footerBtn = document.createElement("button");
-      footerBtn.type = "button";
-      footerBtn.id = "btn-add-book-footer";
-      footerBtn.className = copyBtn.className || "btn";
-      footerBtn.textContent = "+ Book Footer";
-      footerBtn.onclick = function () {
-        if ((descEl.value || "").indexOf("https://a.co/d/j6uewR5") === -1) {
-          descEl.value = (descEl.value || "").replace(/\s+$/, "") + BOOK_FOOTER;
-          descEl.dispatchEvent(new Event("input", { bubbles: true }));
-          descEl.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      };
-      actionRow.appendChild(footerBtn);
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", applyStudioHelpers);
-  } else {
-    applyStudioHelpers();
-  }
-  new MutationObserver(applyStudioHelpers).observe(document.documentElement, { childList: true, subtree: true });
-})();
-</script>
-<!-- STUDIO_HELPERS_END -->
-<!-- DATE_DISPLAY_FIX_START -->
-<script>
-(function () {
-  var stateMap = null;
-
-  function loadStateMap() {
-    if (stateMap) return Promise.resolve(stateMap);
-    return fetch("./state.json", { cache: "no-store" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        var map = {};
-        if (data && data.videos && typeof data.videos === "object") {
-          Object.keys(data.videos).forEach(function (k) {
-            var entry = data.videos[k] || {};
-            var chosen = entry.upload_date || entry.date || entry.published_at || entry.recorded_date || "";
-            if (chosen) {
-              map[String(k)] = String(chosen).slice(0, 10);
-            }
-          });
-        }
-        stateMap = map;
-        return stateMap;
-      })
-      .catch(function () {
-        stateMap = {};
-        return stateMap;
-      });
-  }
-
-  function syncDisplayedDates() {
-    loadStateMap().then(function (map) {
-      if (!map || !Object.keys(map).length) return;
-
-      document.querySelectorAll("*").forEach(function (el) {
-        if (el.children.length > 0) return;
-        var txt = el.textContent || "";
-        var match = txt.match(/\bID:\s*(\d{8,})\s*[·•|-]\s*(\d{4}-\d{2}-\d{2})/);
-        if (match && map[match[1]] && map[match[1]] !== match[2]) {
-          el.textContent = txt.replace(match[2], map[match[1]]);
-        }
-      });
-
-      var headerText = document.body ? document.body.innerText : "";
-      var idMatch = headerText.match(/Facebook ID:\s*(\d{8,})/);
-      if (idMatch && map[idMatch[1]]) {
-        var targetDate = map[idMatch[1]];
-        document.querySelectorAll("*").forEach(function (el) {
-          if (el.children.length > 0) return;
-          var t = el.textContent || "";
-          if (/Date:\s*\d{4}-\d{2}-\d{2}/.test(t)) {
-            el.textContent = t.replace(/(Date:\s*)\d{4}-\d{2}-\d{2}/, "$1" + targetDate);
-          }
-        });
-      }
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", syncDisplayedDates);
-  } else {
-    syncDisplayedDates();
-  }
-  new MutationObserver(syncDisplayedDates).observe(document.documentElement, { childList: true, subtree: true });
-})();
-</script>
-<!-- DATE_DISPLAY_FIX_END -->
 </body>
 </html>
-
-
-
