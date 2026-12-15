@@ -28,7 +28,7 @@ VIDEO_URL_RE = re.compile(
     r"https?://(?:www\.|m\.)?facebook\.com/(?:[^/]+/videos/|watch/?\?v=|reel/)(\d+)"
 )
 ENGAGEMENT_PREFIX_RE = re.compile(
-    r"^\s*(?:\d+\s+reactions?\s*·\s*)?(?:\d+\s+comments?\s*\|\s*)",
+    r"^\s*(?:[\d,.]+[KMB]?\s+reactions?\s*[·•|-]\s*)?(?:[\d,.]+[KMB]?\s+comments?\s*[·•|-]\s*)?",
     re.IGNORECASE,
 )
 
