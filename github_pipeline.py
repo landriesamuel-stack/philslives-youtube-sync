@@ -89,6 +89,7 @@ def netscape_to_playwright_cookies(raw_text: str) -> list[dict]:
 
 def scrape_video_links(cookie_text: str) -> dict[str, str]:
     found: dict[str, str] = {}
+    errors: list[str] = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(
@@ -122,10 +123,19 @@ def scrape_video_links(cookie_text: str) -> dict[str, str]:
                         vid = m.group(1)
                         found[vid] = f"https://www.facebook.com/watch/?v={vid}"
             except Exception as e:
+                errors.append(f"{page_url}: {e}")
                 print(f"Warning scanning {page_url}: {e}")
 
         browser.close()
     print(f"Discovered {len(found)} total video link(s) on profile.")
+    if not found:
+        # A profile with 32+ tracked videos never legitimately scrapes to zero;
+        # zero means expired cookies, a login wall, or a Facebook change.
+        # Fail loudly instead of exiting green with "No new videos".
+        raise RuntimeError(
+            "Scrape found 0 video links - Facebook cookies likely expired "
+            f"or login wall hit. Errors: {errors or 'none'}"
+        )
     return found
 
 
@@ -145,7 +155,7 @@ def main():
     cookie_text = os.environ.get("FB_COOKIES_TXT", "")
 
     if STATE_FILE.exists():
-        state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        state = json.loads(STATE_FILE.read_text(encoding="utf-8-sig"))
     else:
         state = {"videos": {}}
 
