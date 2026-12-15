@@ -1,4 +1,4 @@
-﻿name: Sync Facebook Lives to YouTube
+name: Sync Facebook Lives to YouTube
 
 on:
   schedule:
