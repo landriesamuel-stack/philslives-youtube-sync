@@ -264,6 +264,19 @@
       });
     }
 
+        function cleanStudioTitle(raw, id = "") {
+      if (!raw) return id ? `Facebook Video [${id}]` : "Archived Teaching";
+      let s = String(raw).trim();
+      s = s.replace(/\s*\[[^\]]+\]\s*$/, "").trim();
+      s = s.replace(/^\d{8}\s*(?:[-–—|:]\s*.*?\|\s*|\s+)/, "").trim();
+      s = s.replace(/\b\d+\s+reactions?\s*(?:[·•|,]\s*\d+\s+comments?)?\s*\|?\s*/gi, "").trim();
+      s = s.replace(/\b\d+\s+comments?\b\s*\|?\s*/gi, "").trim();
+      s = s.replace(/\s*\|\s*(?:p(?:hil(?:ip)?(?:\s+heath)?)?|dr\.?\s*phil(?:ip)?(?:\s+heath)?)\s*$/i, "").trim();
+      s = s.replace(/\s*[-–—|]+\s*$/, "").trim();
+      s = s.replace(/\s{2,}/g, " ").trim();
+      return s || (id ? `Facebook Video [${id}]` : String(raw).trim());
+    }
+
     function renderDetail() {
       const panel = document.getElementById("detail-panel");
       if (!panel) return;
@@ -312,7 +325,7 @@
         </label>
 
         <div class="actions">
-          <button class="btn primary" id="save-draft-btn" type="button">Apply Draft in Browser</button>
+          <button class="btn primary" id="save-draft-btn" type="button">Apply Draft in Browser</button>`n          <button class="btn" id="clean-title-btn" type="button">Clean Title</button>
           <button class="btn" id="copy-json-btn" type="button">Copy Video Metadata JSON</button>
           <span class="status-msg" id="draft-status"></span>
         </div>
@@ -324,6 +337,16 @@
         v.description = document.getElementById("edit-desc").value;
         v.notes = document.getElementById("edit-notes").value;
         document.getElementById("draft-status").textContent = "Updated in current browser session.";
+        renderStats();
+        renderList();
+      });
+
+      document.getElementById("clean-title-btn").addEventListener("click", () => {
+        const titleInput = document.getElementById("edit-title");
+        const cleaned = cleanStudioTitle(titleInput.value, v.id);
+        titleInput.value = cleaned;
+        v.title = cleaned;
+        document.getElementById("draft-status").textContent = "Cleaned title in current browser session.";
         renderStats();
         renderList();
       });
