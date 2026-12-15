@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scripture &amp; Discipleship Studio</title>
+</head>
+<body>
+  <h1>Scripture &amp; Discipleship with Dr. Phil Heath</h1>
+  <p>Shared archive &amp; metadata studio.</p>
+  <ul id="repo-video-list"></ul>
+<script>
+async function loadRepoStateIfAvailable() {
+  try {
+    const res = await fetch("./state.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const entries = Object.entries(data.videos || {});
+    if (!entries.length) return;
+
+    window.videos = entries.map(([id, item]) => ({
+      id: id,
+      title: item.title || `Facebook Video [${id}]`,
+      date: (item.uploaded_at || "").slice(0, 10) || "2026-12-15",
+      duration: "—",
+      sourceType: "Live / Reel",
+      fbUrl: `https://www.facebook.com/watch/?v=${id}`,
+      ytUrl: item.youtube_id && item.youtube_id !== "local_backlog"
+        ? `https://www.youtube.com/watch?v=${item.youtube_id}`
+        : "",
+      status: item.youtube_id && item.youtube_id !== "local_backlog"
+        ? "Uploaded"
+        : "Backlog",
+      playlist: "Scripture & Discipleship",
+      notes: item.youtube_id === "local_backlog"
+        ? "Queued in local backlog (C:\\Users\\sland\\Downloads\\PhilsLives)"
+        : `YouTube ID: ${item.youtube_id}`,
+      description: `Archived teaching from Dr. Phil Heath (${item.title || id}).`,
+      tags: ["Phil Heath", "Scripture", "Discipleship"],
+      clips: []
+    }));
+
+    if (typeof videos !== "undefined") {
+      videos = window.videos;
+    }
+    if (typeof selectedId !== "undefined" && window.videos.length) {
+      selectedId = window.videos[0].id;
+    }
+    if (typeof renderAll === "function") {
+      renderAll();
+    } else {
+      const list = document.getElementById("repo-video-list");
+      if (list) {
+        list.innerHTML = window.videos
+          .map(v => `<li><strong>${v.title}</strong> (${v.status})</li>`)
+          .join("");
+      }
+    }
+  } catch (_) {
+    // Keep built-in items when running offline or from file://
+  }
+}
+window.addEventListener("DOMContentLoaded", loadRepoStateIfAvailable);
+</script>
+</body>
+</html>
