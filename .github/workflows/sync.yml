@@ -1,0 +1,48 @@
+﻿name: Sync Facebook Lives to YouTube
+
+on:
+  schedule:
+    # 22:30 UTC = 7:00 PM NST (8:00 PM NDT)
+    - cron: "30 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install system and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install -r requirements.txt
+          playwright install chromium --with-deps
+
+      - name: Run Facebook-to-YouTube sync
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          FB_COOKIES_TXT: ${{ secrets.FB_COOKIES_TXT }}
+          MAX_UPLOADS_PER_RUN: "5"
+          DEFAULT_PRIVACY: "unlisted"
+        run: python github_pipeline.py
+
+      - name: Commit updated state.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git diff --staged --quiet || git commit -m "chore: update synced video state"
+          git push

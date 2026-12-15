@@ -1,0 +1,6 @@
+﻿youtube_token.json
+client_secrets.json
+fb_cookies.txt
+*.mp4
+*.info.json
+__pycache__/

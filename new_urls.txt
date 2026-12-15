@@ -1,0 +1,1 @@
+﻿# Paste any direct Facebook video or reel URLs here (one per line) as a manual fallback:
