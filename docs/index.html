@@ -588,7 +588,74 @@
 })();
 </script>
 <!-- STUDIO_HELPERS_END -->
+<!-- DATE_DISPLAY_FIX_START -->
+<script>
+(function () {
+  var stateMap = null;
+
+  function loadStateMap() {
+    if (stateMap) return Promise.resolve(stateMap);
+    return fetch("./state.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var map = {};
+        if (data && data.videos && typeof data.videos === "object") {
+          Object.keys(data.videos).forEach(function (k) {
+            var entry = data.videos[k] || {};
+            var chosen = entry.upload_date || entry.date || entry.published_at || entry.recorded_date || "";
+            if (chosen) {
+              map[String(k)] = String(chosen).slice(0, 10);
+            }
+          });
+        }
+        stateMap = map;
+        return stateMap;
+      })
+      .catch(function () {
+        stateMap = {};
+        return stateMap;
+      });
+  }
+
+  function syncDisplayedDates() {
+    loadStateMap().then(function (map) {
+      if (!map || !Object.keys(map).length) return;
+
+      document.querySelectorAll("*").forEach(function (el) {
+        if (el.children.length > 0) return;
+        var txt = el.textContent || "";
+        var match = txt.match(/\bID:\s*(\d{8,})\s*[·•|-]\s*(\d{4}-\d{2}-\d{2})/);
+        if (match && map[match[1]] && map[match[1]] !== match[2]) {
+          el.textContent = txt.replace(match[2], map[match[1]]);
+        }
+      });
+
+      var headerText = document.body ? document.body.innerText : "";
+      var idMatch = headerText.match(/Facebook ID:\s*(\d{8,})/);
+      if (idMatch && map[idMatch[1]]) {
+        var targetDate = map[idMatch[1]];
+        document.querySelectorAll("*").forEach(function (el) {
+          if (el.children.length > 0) return;
+          var t = el.textContent || "";
+          if (/Date:\s*\d{4}-\d{2}-\d{2}/.test(t)) {
+            el.textContent = t.replace(/(Date:\s*)\d{4}-\d{2}-\d{2}/, "$1" + targetDate);
+          }
+        });
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncDisplayedDates);
+  } else {
+    syncDisplayedDates();
+  }
+  new MutationObserver(syncDisplayedDates).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<!-- DATE_DISPLAY_FIX_END -->
 </body>
 </html>
+
 
 
