@@ -37,6 +37,7 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 
 def clean_title(raw_title: str, upload_date_str: str) -> str:
     title = ENGAGEMENT_PREFIX_RE.sub("", raw_title or "").strip()
+    title = re.sub(r"\s*\|\s*Philip Heath.*$", "", title, flags=re.IGNORECASE)
     title = re.sub(r"\s+", " ", title)
     if not title or title.lower().startswith("philip heath on reels"):
         title = "Scripture & Discipleship Teaching"
