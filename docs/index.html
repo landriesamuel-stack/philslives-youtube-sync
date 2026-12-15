@@ -320,7 +320,7 @@
           </label>
           <label>
             Playlist
-            <input id="edit-playlist" list="playlist-presets" type="text" value="${escapeAttr(v.playlist || "Scripture & Discipleship")}" />
+            <input id="edit-playlist" list="playlist-presets" type="text" value="${escapeAttr(v.playlist || "Scripture & Discipleship")}" / list="playlist-presets">
           </label>
         </div>
 
@@ -477,5 +477,61 @@
 })();
 </script>
 
+<datalist id="playlist-presets">
+  <option value="Scripture &amp; Discipleship"></option>
+  <option value="Treasure and Genius in Genesis"></option>
+  <option value="Leadership &amp; Culture"></option>
+  <option value="Spiritual Warfare &amp; Discernment"></option>
+</datalist>
+<script>
+(function () {
+  var BOOK_FOOTER = "\n\nTreasure and Genius in Genesis \u2014 https://a.co/d/j6uewR5";
+  function wireUi() {
+    var titleEl = document.querySelector('input[id*="title" i], input[name*="title" i], textarea[id*="title" i], textarea[name*="title" i]');
+    var descEl = document.querySelector('textarea[id*="desc" i], textarea[name*="desc" i]');
+    var playlistEl = document.querySelector('input[id*="playlist" i], input[name*="playlist" i]');
+    if (playlistEl && !playlistEl.getAttribute("list")) {
+      playlistEl.setAttribute("list", "playlist-presets");
+    }
+    if (titleEl && !document.getElementById("yt-title-counter")) {
+      var counter = document.createElement("div");
+      counter.id = "yt-title-counter";
+      counter.style.cssText = "font-size:12px;margin-top:4px;opacity:0.9;";
+      var refresh = function () {
+        var n = (titleEl.value || "").length;
+        counter.textContent = n + " / 100 characters";
+        counter.style.color = n > 100 ? "#f87171" : "#9ca3af";
+      };
+      titleEl.addEventListener("input", refresh);
+      titleEl.insertAdjacentElement("afterend", counter);
+      refresh();
+    }
+    var firstBtn = document.querySelector("button");
+    var bar = firstBtn ? firstBtn.parentElement : null;
+    if (bar && descEl && !document.getElementById("btn-add-book-footer")) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "btn-add-book-footer";
+      btn.textContent = "+ Book Footer";
+      btn.className = firstBtn ? firstBtn.className : "";
+      btn.onclick = function () {
+        if ((descEl.value || "").indexOf("https://a.co/d/j6uewR5") === -1) {
+          descEl.value = (descEl.value || "").replace(/\s+$/, "") + BOOK_FOOTER;
+          descEl.dispatchEvent(new Event("input", { bubbles: true }));
+          descEl.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      };
+      bar.appendChild(btn);
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wireUi);
+  } else {
+    wireUi();
+  }
+  new MutationObserver(wireUi).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
+
