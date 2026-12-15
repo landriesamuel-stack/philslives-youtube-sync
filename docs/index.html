@@ -18,6 +18,8 @@
       --ok-ink: #065f46;
       --warn-bg: #fffbeb;
       --warn-ink: #92400e;
+      --err-bg: #fef2f2;
+      --err-ink: #991b1b;
     }
     * { box-sizing: border-box; }
     body {
@@ -37,22 +39,9 @@
       justify-content: space-between;
       gap: 12px;
     }
-    header h1 {
-      margin: 0;
-      font-size: 1.2rem;
-      font-weight: 700;
-    }
-    header p {
-      margin: 2px 0 0;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-    .stats {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-size: 0.84rem;
-    }
+    header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+    header p { margin: 2px 0 0; font-size: 0.88rem; color: var(--muted); }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.84rem; }
     .pill {
       background: var(--surface-alt);
       border: 1px solid var(--border);
@@ -60,17 +49,27 @@
       padding: 5px 12px;
       font-weight: 600;
     }
+    .banner {
+      max-width: 1280px;
+      margin: 14px auto 0;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--err-bg);
+      color: var(--err-ink);
+      border: 1px solid #fecaca;
+      display: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
     .layout {
       max-width: 1280px;
-      margin: 20px auto;
-      padding: 0 20px 32px;
+      margin: 16px auto 32px;
+      padding: 0 20px;
       display: grid;
       grid-template-columns: 360px 1fr;
       gap: 20px;
     }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -185,6 +184,8 @@
     <div class="stats" id="studio-stats"></div>
   </header>
 
+  <div class="banner" id="error-banner"></div>
+
   <main class="layout">
     <section class="panel">
       <div class="controls">
@@ -207,6 +208,28 @@
     window.videos = window.videos || [];
     var videos = window.videos;
     var selectedId = null;
+
+    function showError(msg) {
+      const el = document.getElementById("error-banner");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function cleanStudioTitle(raw, id) {
+      if (!raw) return id ? "Facebook Video [" + id + "]" : "Archived Teaching";
+      let s = String(raw).trim();
+      s = s.replace(/\s*\[[^\]]+\]\s*$/, "").trim();
+      s = s.replace(/^\d{8}\s*(?:\|?\s*[-–—]+\s*|\s+)/, "").trim();
+      s = s.replace(/^\d{8}\b[^|\r\n]*\|\s*/, "").trim();
+      s = s.replace(/^[|·•\-–—]+\s*/, "").trim();
+      s = s.replace(/\b\d+\s+reactions?\s*(?:[·•|,]\s*\d+\s+comments?)?\s*\|?\s*/gi, "").trim();
+      s = s.replace(/\b\d+\s+comments?\b\s*\|?\s*/gi, "").trim();
+      s = s.replace(/\s*[|｜]\s*(?:dr\.?\s*)?p(?:h(?:i(?:l(?:i(?:p)?)?)?)?)?(?:\s+h(?:e(?:a(?:t(?:h)?)?)?)?)?\s*$/i, "").trim();
+      s = s.replace(/^[|·•\-–—]+\s*|\s*[|·•\-–—]+$/g, "").trim();
+      s = s.replace(/：/g, ":").replace(/＂/g, '"').replace(/\s{2,}/g, " ").trim();
+      return s || (id ? "Facebook Video [" + id + "]" : String(raw).trim());
+    }
 
     function getFilteredVideos() {
       const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
@@ -246,7 +269,7 @@
       list.innerHTML = items.map(v => {
         const badgeClass = v.status === "Uploaded" ? "uploaded" : "backlog";
         return `
-          <li class="video-item ${v.id === selectedId ? "active" : ""}" data-id="${v.id}">
+          <li class="video-item ${v.id === selectedId ? "active" : ""}" data-id="${escapeAttr(v.id)}">
             <div class="video-title">${escapeHtml(v.title)}</div>
             <div class="video-meta">
               <span>ID: ${escapeHtml(v.id)} &middot; ${escapeHtml(v.date)}</span>
@@ -262,19 +285,6 @@
           renderAll();
         });
       });
-    }
-
-        function cleanStudioTitle(raw, id = "") {
-      if (!raw) return id ? `Facebook Video [${id}]` : "Archived Teaching";
-      let s = String(raw).trim();
-      s = s.replace(/\s*\[[^\]]+\]\s*$/, "").trim();
-      s = s.replace(/^\d{8}\s*(?:[-–—|:]\s*.*?\|\s*|\s+)/, "").trim();
-      s = s.replace(/\b\d+\s+reactions?\s*(?:[·•|,]\s*\d+\s+comments?)?\s*\|?\s*/gi, "").trim();
-      s = s.replace(/\b\d+\s+comments?\b\s*\|?\s*/gi, "").trim();
-      s = s.replace(/\s*\|\s*(?:p(?:hil(?:ip)?(?:\s+heath)?)?|dr\.?\s*phil(?:ip)?(?:\s+heath)?)\s*$/i, "").trim();
-      s = s.replace(/\s*[-–—|]+\s*$/, "").trim();
-      s = s.replace(/\s{2,}/g, " ").trim();
-      return s || (id ? `Facebook Video [${id}]` : String(raw).trim());
     }
 
     function renderDetail() {
@@ -325,7 +335,8 @@
         </label>
 
         <div class="actions">
-          <button class="btn primary" id="save-draft-btn" type="button">Apply Draft in Browser</button>`n          <button class="btn" id="clean-title-btn" type="button">Clean Title</button>
+          <button class="btn primary" id="save-draft-btn" type="button">Apply Draft in Browser</button>
+          <button class="btn" id="clean-title-btn" type="button">Clean Title</button>
           <button class="btn" id="copy-json-btn" type="button">Copy Video Metadata JSON</button>
           <span class="status-msg" id="draft-status"></span>
         </div>
@@ -396,10 +407,16 @@
     async function loadRepoStateIfAvailable() {
       try {
         const res = await fetch("./state.json", { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) {
+          showError(`Could not load state.json (HTTP ${res.status}).`);
+          return;
+        }
         const data = await res.json();
         const entries = Object.entries(data.videos || {});
-        if (!entries.length) return;
+        if (!entries.length) {
+          showError("state.json loaded, but no videos entries were found.");
+          return;
+        }
 
         window.videos = entries.map(([id, item]) => ({
           id: id,
@@ -423,24 +440,11 @@
           clips: []
         }));
 
-        if (typeof videos !== "undefined") {
-          videos = window.videos;
-        }
-        if (typeof selectedId !== "undefined" && window.videos.length) {
-          selectedId = window.videos[0].id;
-        }
-        if (typeof renderAll === "function") {
-          renderAll();
-        } else {
-          const list = document.getElementById("repo-video-list");
-          if (list) {
-            list.innerHTML = window.videos
-              .map(v => `<li><strong>${v.title}</strong> (${v.status})</li>`)
-              .join("");
-          }
-        }
-      } catch (_) {
-        // Keep built-in items when running offline or from file://
+        videos = window.videos;
+        selectedId = window.videos[0].id;
+        renderAll();
+      } catch (err) {
+        showError(`Error loading state.json: ${err && err.message ? err.message : err}`);
       }
     }
     window.addEventListener("DOMContentLoaded", loadRepoStateIfAvailable);
