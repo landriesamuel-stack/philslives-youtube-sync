@@ -239,7 +239,57 @@ def get_youtube_service(token_json_str: str):
             "Refusing to upload to the wrong channel."
         )
     print(f"Token channel verified: {actual}")
-    return youtube
+    return youtube, creds
+
+
+def upload_video_requests(creds, body: dict, mp4_file: Path) -> dict:
+    """Resumable upload via requests (httplib2 upload EOFs through some
+    egress proxies; requests + system CA worked for channel-tools)."""
+    import requests
+
+    if not creds.valid:
+        creds.refresh(Request())
+    headers = {
+        "Authorization": f"Bearer {creds.token}",
+        "Content-Type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Length": str(mp4_file.stat().st_size),
+        "X-Upload-Content-Type": "video/mp4",
+    }
+    verify = "/etc/ssl/certs/ca-certificates.crt"
+    init = requests.post(
+        "https://www.googleapis.com/upload/youtube/v3/videos"
+        "?uploadType=resumable&part=snippet,status",
+        headers=headers,
+        json=body,
+        verify=verify,
+        timeout=60,
+    )
+    init.raise_for_status()
+    session_url = init.headers["Location"]
+    total = mp4_file.stat().st_size
+    chunk = int(os.environ.get("UPLOAD_CHUNK_MB", "8")) * 1024 * 1024
+    sent = 0
+    with mp4_file.open("rb") as fh:
+        while sent < total:
+            data = fh.read(chunk)
+            end = sent + len(data) - 1
+            resp = requests.put(
+                session_url,
+                headers={
+                    "Content-Length": str(len(data)),
+                    "Content-Range": f"bytes {sent}-{end}/{total}",
+                },
+                data=data,
+                verify=verify,
+                timeout=300,
+            )
+            if resp.status_code in (200, 201):
+                return resp.json()
+            if resp.status_code != 308:
+                resp.raise_for_status()
+            sent = end + 1
+            print(f"  Progress: {int(sent / total * 100)}%")
+    raise RuntimeError("Upload ended without a final response")
 
 
 def main():
@@ -314,7 +364,7 @@ def main():
         f"Backlog: {len(backlog_items)} video(s); new: {len(new_items)}. "
         f"Processing up to {MAX_UPLOADS_PER_RUN}..."
     )
-    youtube = get_youtube_service(token_json_str)
+    youtube, creds = get_youtube_service(token_json_str)
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
@@ -411,10 +461,13 @@ def main():
 
             response = None
             try:
-                while response is None:
-                    status, response = request.next_chunk()
-                    if status:
-                        print(f"  Progress: {int(status.progress() * 100)}%")
+                if os.environ.get("UPLOAD_TRANSPORT") == "requests":
+                    response = upload_video_requests(creds, body, mp4_file)
+                else:
+                    while response is None:
+                        status, response = request.next_chunk()
+                        if status:
+                            print(f"  Progress: {int(status.progress() * 100)}%")
             except HttpError as e:
                 if "uploadLimitExceeded" in str(e) or "quotaExceeded" in str(e):
                     print(
