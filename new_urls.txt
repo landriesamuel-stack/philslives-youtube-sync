@@ -1,1 +1,3 @@
 # Paste any direct Facebook video or reel URLs here (one per line) as a manual fallback:
+# Dec 16, 2026 morning live missed by discovery in run #6; remove once uploaded.
+https://www.facebook.com/philip.heath.9212/videos/1226927330282839

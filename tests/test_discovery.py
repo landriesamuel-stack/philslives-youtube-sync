@@ -1,0 +1,53 @@
+"""Offline tests for discovery/ordering helpers (no credentials, no network).
+
+Run: python -m pytest tests/  (or plain `python tests/test_discovery.py`)
+Imports github_pipeline, which needs google/playwright packages installed
+(they are in requirements.txt); the helpers under test are pure.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from github_pipeline import SHARE_URL_RE, extract_video_ids
+
+
+def test_extracts_all_url_shapes_newest_first():
+    html = """
+    <a href="https://www.facebook.com/philip.heath.9212/videos/1226927330282839">today</a>
+    <a href="https://www.facebook.com/watch/?v=1683036166642377">yesterday</a>
+    {"video_id":"1777615049968721"}
+    <a href="https://www.facebook.com/reel/1180397891212458">reel</a>
+    <a href="https://www.facebook.com/photo/?fbid=123456789&set=a.1">not a video</a>
+    """
+    assert extract_video_ids(html) == [
+        "1226927330282839",
+        "1683036166642377",
+        "1777615049968721",
+        "1180397891212458",
+    ]
+
+
+def test_dedupes_and_keeps_first_seen_order():
+    text = "/videos/111111111 /videos/222222222 watch/?v=111111111"
+    assert extract_video_ids(text) == ["111111111", "222222222"]
+
+
+def test_share_link_recognised():
+    assert SHARE_URL_RE.search("https://www.facebook.com/share/v/1D5iJCgTmY/")
+
+
+def test_new_items_precede_backlog_under_cap():
+    # Mirrors main(): work_items = new_items + backlog_items, cap 5.
+    new_items = [("1226927330282839", "u")]
+    backlog_items = [(str(i), "u") for i in range(17)]
+    work = (new_items + backlog_items)[:5]
+    assert work[0][0] == "1226927330282839"
+    assert len(work) == 5
+
+
+if __name__ == "__main__":
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print(f"PASS {name}")

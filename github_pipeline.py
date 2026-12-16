@@ -22,7 +22,12 @@ REPO_ROOT = Path(__file__).resolve().parent
 STATE_FILE = REPO_ROOT / "state.json"
 URLS_FILE = REPO_ROOT / "new_urls.txt"
 
+# Newest lives surface on the main timeline first; the /videos tab lags and
+# reorders (run #6, Dec 16 2026: /videos + /reels found only 10 links and
+# missed that morning's live). Scan timeline first so discovery order is
+# newest-first, then the tabs for older/reel coverage.
 PROFILE_PAGES = [
+    "https://www.facebook.com/philip.heath.9212",
     "https://www.facebook.com/philip.heath.9212/videos",
     "https://www.facebook.com/philip.heath.9212/reels/",
 ]
@@ -30,6 +35,29 @@ PROFILE_PAGES = [
 VIDEO_URL_RE = re.compile(
     r"https?://(?:www\.|m\.)?facebook\.com/(?:[^/]+/videos/|watch/?\?v=|reel/)(\d+)"
 )
+# IDs also appear in page JSON / query params without a clean anchor href.
+VIDEO_ID_PATTERNS = [
+    VIDEO_URL_RE,
+    re.compile(r'"video_id"\s*:\s*"?(\d{6,})'),
+    re.compile(r"[?&](?:v|story_fbid|video_id)=(\d{6,})"),
+    re.compile(r"/videos/(\d{6,})"),
+    re.compile(r"/reel/(\d{6,})"),
+]
+SHARE_URL_RE = re.compile(r"https?://(?:www\.|m\.)?facebook\.com/share/v/[\w-]+/?")
+
+
+_VIDEO_ID_COMBINED_RE = re.compile(
+    "|".join(f"(?:{p.pattern})" for p in VIDEO_ID_PATTERNS)
+)
+
+
+def extract_video_ids(text: str) -> list[str]:
+    """Video IDs in first-seen (newest-first) order, de-duplicated."""
+    seen: dict[str, None] = {}
+    for m in _VIDEO_ID_COMBINED_RE.finditer(text or ""):
+        vid = next(g for g in m.groups() if g)
+        seen.setdefault(vid, None)
+    return list(seen)
 ENGAGEMENT_PREFIX_RE = re.compile(
     r"^\s*(?:[\d,.]+[KMB]?\s+reactions?\s*[·•|-]\s*)?(?:[\d,.]+[KMB]?\s+comments?\s*[·•|-]\s*)?",
     re.IGNORECASE,
@@ -110,24 +138,38 @@ def scrape_video_links(cookie_text: str) -> dict[str, str]:
         page = context.new_page()
         for page_url in PROFILE_PAGES:
             print(f"Scanning {page_url} ...")
+            before = len(found)
             try:
                 page.goto(page_url, wait_until="domcontentloaded", timeout=45000)
                 page.wait_for_timeout(5000)
-                for _ in range(3):
-                    page.mouse.wheel(0, 2500)
-                    page.wait_for_timeout(1500)
-
-                hrefs = page.eval_on_selector_all(
-                    "a[href]", "els => els.map(e => e.href)"
-                )
-                for href in hrefs:
-                    m = VIDEO_URL_RE.search(href)
-                    if m:
-                        vid = m.group(1)
-                        found[vid] = f"https://www.facebook.com/watch/?v={vid}"
+                # Collect after every scroll: Facebook virtualizes the feed,
+                # so links scrolled past leave the DOM. Keep scrolling until
+                # several rounds add nothing (older lives are secondary, but
+                # three fixed scrolls was far too shallow).
+                stale_rounds = 0
+                for _ in range(15):
+                    hrefs = page.eval_on_selector_all(
+                        "a[href]", "els => els.map(e => e.href)"
+                    )
+                    ids = extract_video_ids("\n".join(hrefs))
+                    ids += extract_video_ids(page.content())
+                    added = 0
+                    for vid in ids:
+                        if vid not in found:
+                            found[vid] = (
+                                "https://www.facebook.com/"
+                                f"philip.heath.9212/videos/{vid}"
+                            )
+                            added += 1
+                    stale_rounds = stale_rounds + 1 if added == 0 else 0
+                    if stale_rounds >= 3:
+                        break
+                    page.mouse.wheel(0, 3000)
+                    page.wait_for_timeout(1800)
             except Exception as e:
                 errors.append(f"{page_url}: {e}")
                 print(f"Warning scanning {page_url}: {e}")
+            print(f"  {page_url}: +{len(found) - before} new link(s)")
 
         browser.close()
     print(f"Discovered {len(found)} total video link(s) on profile.")
@@ -174,11 +216,11 @@ def main():
             discovered[key] = line
 
     known = state.setdefault("videos", {})
+    # Discovery order is newest-first (timeline scanned first); keep it.
     new_items = [(vid, url) for vid, url in discovered.items() if vid not in known]
 
-    # Backlog entries already tracked in state but never uploaded.
-    # Process oldest first, ahead of newly discovered videos, so the
-    # archive drains instead of sitting at local_backlog forever.
+    # Backlog entries already tracked in state but never uploaded, oldest
+    # first so the archive drains steadily.
     backlog_items = [
         (vid, discovered.get(vid) or f"https://www.facebook.com/watch/?v={vid}")
         for vid, entry in sorted(
@@ -187,7 +229,23 @@ def main():
         if entry.get("youtube_id") in (None, "", "local_backlog")
     ]
 
-    work_items = backlog_items + new_items
+    # Latest lives first (user priority Dec 16, 2026): new discoveries go
+    # ahead of backlog so the batch cap can never starve a fresh live
+    # behind archive uploads. Backlog fills the remaining slots.
+    work_items = new_items + backlog_items
+    if new_items:
+        print(f"Newest new video first: {new_items[0][0]}")
+    elif known:
+        # Not fatal (Phil may not have streamed), but never silent: a run
+        # with zero new discoveries is exactly how a missed live hides.
+        latest_known = max(
+            (e.get("upload_date") or "" for e in known.values()), default=""
+        )
+        print(
+            "WARNING: no new videos discovered; latest tracked upload_date "
+            f"is {latest_known or 'unknown'}. If Phil streamed since then, "
+            "discovery missed it - check cookies / add the URL to new_urls.txt."
+        )
 
     if not work_items:
         print("No new Facebook videos found and backlog is empty.")
@@ -249,6 +307,10 @@ def main():
                 continue
 
             info = json.loads(info_file.read_text(encoding="utf-8")) if info_file.exists() else {}
+            # Share links (new_urls.txt) carry no numeric ID; adopt the real
+            # ID yt-dlp resolved so state stays keyed by video ID.
+            if not vid.isdigit() and str(info.get("id") or "").isdigit():
+                vid = str(info["id"])
             raw_date = info.get("upload_date") or ""
             date_fmt = (
                 f"{raw_date[:4]}-{raw_date[4:6]}-{raw_date[6:8]}"
