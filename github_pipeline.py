@@ -63,7 +63,14 @@ ENGAGEMENT_PREFIX_RE = re.compile(
     re.IGNORECASE,
 )
 
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = ["https://www.googleapis.com/auth/youtube"]
+
+# Uploads must land on Phil's channel, never whichever channel the token
+# happens to own (Dec 16, 2026: 17 uploads went to Samuel's personal
+# channel because no channel was pinned). Hard-fail on mismatch.
+EXPECTED_CHANNEL_ID = os.environ.get(
+    "EXPECTED_CHANNEL_ID", "UC0ztfGYuHvd1TbU1OaRNlfQ"
+)
 
 
 def clean_title(raw_title: str, upload_date_str: str) -> str:
@@ -189,7 +196,20 @@ def get_youtube_service(token_json_str: str):
     creds = Credentials.from_authorized_user_info(token_data, SCOPES)
     if creds and creds.expired and creds.refresh_token:
         creds.refresh(Request())
-    return build("youtube", "v3", credentials=creds)
+    youtube = build("youtube", "v3", credentials=creds)
+    mine = youtube.channels().list(part="id,snippet", mine=True).execute()
+    items = mine.get("items") or []
+    actual = items[0]["id"] if items else None
+    if actual != EXPECTED_CHANNEL_ID:
+        title = items[0]["snippet"]["title"] if items else "none"
+        raise RuntimeError(
+            f"Token channel mismatch: token owns {actual} ({title}), "
+            f"expected {EXPECTED_CHANNEL_ID} "
+            "(Scripture & Discipleship with Dr. Phil Heath). "
+            "Refusing to upload to the wrong channel."
+        )
+    print(f"Token channel verified: {actual}")
+    return youtube
 
 
 def main():
@@ -204,7 +224,13 @@ def main():
     else:
         state = {"videos": {}}
 
-    discovered = scrape_video_links(cookie_text)
+    # SKIP_DISCOVERY=1: re-upload/backlog-only runs (e.g. local batch with
+    # no Facebook cookies) skip the profile scrape entirely.
+    if os.environ.get("SKIP_DISCOVERY") == "1":
+        print("SKIP_DISCOVERY=1: skipping Facebook profile scrape.")
+        discovered = {}
+    else:
+        discovered = scrape_video_links(cookie_text)
 
     if URLS_FILE.exists():
         for line in URLS_FILE.read_text(encoding="utf-8").splitlines():
@@ -219,12 +245,15 @@ def main():
     # Discovery order is newest-first (timeline scanned first); keep it.
     new_items = [(vid, url) for vid, url in discovered.items() if vid not in known]
 
-    # Backlog entries already tracked in state but never uploaded, oldest
-    # first so the archive drains steadily.
+    # Backlog entries already tracked in state but never uploaded to
+    # Phil's channel, newest first (latest lives are the priority; the
+    # Dec 16 re-upload starts with the most recent teachings).
     backlog_items = [
         (vid, discovered.get(vid) or f"https://www.facebook.com/watch/?v={vid}")
         for vid, entry in sorted(
-            known.items(), key=lambda kv: kv[1].get("upload_date") or ""
+            known.items(),
+            key=lambda kv: kv[1].get("upload_date") or "",
+            reverse=True,
         )
         if entry.get("youtube_id") in (None, "", "local_backlog")
     ]
