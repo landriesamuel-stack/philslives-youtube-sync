@@ -403,7 +403,10 @@ def main():
                     "selfDeclaredMadeForKids": False,
                 },
             }
-            media = MediaFileUpload(str(mp4_file), chunksize=8 * 1024 * 1024, resumable=True)
+            chunk_mb = int(os.environ.get("UPLOAD_CHUNK_MB", "8"))
+            media = MediaFileUpload(
+                str(mp4_file), chunksize=chunk_mb * 1024 * 1024, resumable=True
+            )
             request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
 
             response = None
