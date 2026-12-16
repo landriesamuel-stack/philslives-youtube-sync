@@ -91,6 +91,13 @@
       "bronze_brown": "#7A5C2E",
       "taupe": "#8A7A5C"
     },
-    "motif": "Wooden cross with green serpent at its base (Genesis) — use as channel motif in banner/profile art; keep thumbnails text-led for legibility."
+    "motif": "Wooden cross with green serpent at its base (Genesis) — use as channel motif in banner/profile art; keep thumbnails text-led for legibility.",
+    "banner_path": "samples/banner-mock.jpg",
+    "watermark_path": "samples/watermark.png",
+    "watermark_timing": {
+      "type": "offsetFromStart",
+      "offsetMs": 0
+    },
+    "profile_picture": "No YouTube Data API endpoint exists for channel profile picture/avatar; Studio-only manual upload."
   }
 }
