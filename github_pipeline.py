@@ -9,6 +9,7 @@ from pathlib import Path
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 from playwright.sync_api import sync_playwright
 
@@ -212,21 +213,38 @@ def main():
                 break
 
             out_tpl = str(tmp_dir / f"{vid}.%(ext)s")
-            cmd = [
-                "yt-dlp",
-                "--write-info-json",
-                "--merge-output-format", "mp4",
-                "-o", out_tpl,
-                url,
-            ]
-            if has_cookies:
-                cmd.extend(["--cookies", str(cookies_path)])
-
-            res = subprocess.run(cmd, check=False)
             mp4_file = tmp_dir / f"{vid}.mp4"
             info_file = tmp_dir / f"{vid}.info.json"
 
-            if res.returncode != 0 or not mp4_file.exists():
+            # Some archive IDs only resolve under the profile or reel URL
+            # shapes, so fall through the known forms before giving up.
+            candidate_urls = list(
+                dict.fromkeys(
+                    [
+                        url,
+                        f"https://www.facebook.com/philip.heath.9212/videos/{vid}",
+                        f"https://www.facebook.com/watch/?v={vid}",
+                        f"https://www.facebook.com/reel/{vid}",
+                    ]
+                )
+            )
+            downloaded = False
+            for candidate in candidate_urls:
+                cmd = [
+                    "yt-dlp",
+                    "--write-info-json",
+                    "--merge-output-format", "mp4",
+                    "-o", out_tpl,
+                    candidate,
+                ]
+                if has_cookies:
+                    cmd.extend(["--cookies", str(cookies_path)])
+                res = subprocess.run(cmd, check=False)
+                if res.returncode == 0 and mp4_file.exists():
+                    downloaded = True
+                    break
+
+            if not downloaded:
                 print(f"Failed to download {vid}; skipping for retry next run.")
                 continue
 
@@ -264,10 +282,19 @@ def main():
             request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
 
             response = None
-            while response is None:
-                status, response = request.next_chunk()
-                if status:
-                    print(f"  Progress: {int(status.progress() * 100)}%")
+            try:
+                while response is None:
+                    status, response = request.next_chunk()
+                    if status:
+                        print(f"  Progress: {int(status.progress() * 100)}%")
+            except HttpError as e:
+                if "uploadLimitExceeded" in str(e) or "quotaExceeded" in str(e):
+                    print(
+                        "YouTube daily upload limit reached; "
+                        "remaining backlog will resume on the next run."
+                    )
+                    return
+                raise
 
             yt_id = response["id"]
             print(f"  SUCCESS -> https://www.youtube.com/watch?v={yt_id}")
