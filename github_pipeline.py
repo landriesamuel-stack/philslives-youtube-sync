@@ -196,7 +196,37 @@ def get_youtube_service(token_json_str: str):
     creds = Credentials.from_authorized_user_info(token_data, SCOPES)
     if creds and creds.expired and creds.refresh_token:
         creds.refresh(Request())
-    youtube = build("youtube", "v3", credentials=creds)
+    # httplib2 misreads ALL_PROXY (socks) in some environments, causing
+    # SSL failures; pin it to the https proxy + system CA when set
+    # (same fix as channel-tools/apply.py, PR #5).
+    proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
+    if proxy:
+        import urllib.parse
+
+        import httplib2
+        from google_auth_httplib2 import AuthorizedHttp
+
+        u = urllib.parse.urlparse(proxy)
+        proxy_info = httplib2.ProxyInfo(
+            httplib2.socks.PROXY_TYPE_HTTP,
+            u.hostname,
+            u.port,
+            proxy_user=urllib.parse.unquote(u.username) if u.username else None,
+            proxy_pass=urllib.parse.unquote(u.password) if u.password else None,
+        )
+        youtube = build(
+            "youtube",
+            "v3",
+            http=AuthorizedHttp(
+                creds,
+                http=httplib2.Http(
+                    proxy_info=proxy_info,
+                    ca_certs="/etc/ssl/certs/ca-certificates.crt",
+                ),
+            ),
+        )
+    else:
+        youtube = build("youtube", "v3", credentials=creds)
     mine = youtube.channels().list(part="id,snippet", mine=True).execute()
     items = mine.get("items") or []
     actual = items[0]["id"] if items else None
