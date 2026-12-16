@@ -356,6 +356,10 @@ def main():
                 ]
                 if has_cookies:
                     cmd.extend(["--cookies", str(cookies_path)])
+                # Opt-in for proxied local runs where yt-dlp's bundled CA
+                # cannot verify the egress proxy chain. Never set in CI.
+                if os.environ.get("YTDLP_NO_CHECK_CERTIFICATES") == "1":
+                    cmd.append("--no-check-certificates")
                 res = subprocess.run(cmd, check=False)
                 if res.returncode == 0 and mp4_file.exists():
                     downloaded = True
