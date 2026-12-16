@@ -13,7 +13,9 @@ from googleapiclient.http import MediaFileUpload
 from playwright.sync_api import sync_playwright
 
 MAX_UPLOADS_PER_RUN = int(os.environ.get("MAX_UPLOADS_PER_RUN", "5"))
-DEFAULT_PRIVACY = os.environ.get("DEFAULT_PRIVACY", "unlisted")
+# Uploads stay unlisted until reviewed in Metadata Studio, regardless of
+# the workflow env (which still says public).
+DEFAULT_PRIVACY = "unlisted"
 
 REPO_ROOT = Path(__file__).resolve().parent
 STATE_FILE = REPO_ROOT / "state.json"
@@ -173,11 +175,27 @@ def main():
     known = state.setdefault("videos", {})
     new_items = [(vid, url) for vid, url in discovered.items() if vid not in known]
 
-    if not new_items:
-        print("No new Facebook videos found.")
+    # Backlog entries already tracked in state but never uploaded.
+    # Process oldest first, ahead of newly discovered videos, so the
+    # archive drains instead of sitting at local_backlog forever.
+    backlog_items = [
+        (vid, discovered.get(vid) or f"https://www.facebook.com/watch/?v={vid}")
+        for vid, entry in sorted(
+            known.items(), key=lambda kv: kv[1].get("upload_date") or ""
+        )
+        if entry.get("youtube_id") in (None, "", "local_backlog")
+    ]
+
+    work_items = backlog_items + new_items
+
+    if not work_items:
+        print("No new Facebook videos found and backlog is empty.")
         return
 
-    print(f"Found {len(new_items)} new video(s). Processing up to {MAX_UPLOADS_PER_RUN}...")
+    print(
+        f"Backlog: {len(backlog_items)} video(s); new: {len(new_items)}. "
+        f"Processing up to {MAX_UPLOADS_PER_RUN}..."
+    )
     youtube = get_youtube_service(token_json_str)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -188,7 +206,7 @@ def main():
             cookies_path.write_text(cookie_text, encoding="utf-8")
 
         processed = 0
-        for vid, url in new_items:
+        for vid, url in work_items:
             if processed >= MAX_UPLOADS_PER_RUN:
                 print(f"Batch cap ({MAX_UPLOADS_PER_RUN}) reached; remaining items will run next schedule.")
                 break
@@ -220,8 +238,15 @@ def main():
                 else ""
             )
 
-            yt_title = clean_title(info.get("title") or info.get("fulltitle") or "", date_fmt)
-            yt_desc = build_description(info, date_fmt)
+            # Prefer curated metadata already in state (backlog entries
+            # carry edited titles/descriptions from Metadata Studio).
+            existing = known.get(vid) or {}
+            yt_title = (existing.get("title") or "").strip()[:100] or clean_title(
+                info.get("title") or info.get("fulltitle") or "", date_fmt
+            )
+            yt_desc = (existing.get("description") or "").strip() or build_description(
+                info, date_fmt
+            )
 
             print(f"Uploading {vid} -> '{yt_title}' ...")
             body = {
@@ -247,11 +272,24 @@ def main():
             yt_id = response["id"]
             print(f"  SUCCESS -> https://www.youtube.com/watch?v={yt_id}")
 
-            known[vid] = {
-                "youtube_id": yt_id,
-                "title": yt_title,
-                "uploaded_at": datetime.now(timezone.utc).isoformat(),
-            }
+            entry = dict(existing)
+            entry.update(
+                {
+                    "youtube_id": yt_id,
+                    "title": yt_title,
+                    "description": yt_desc,
+                    "uploaded_at": datetime.now(timezone.utc).isoformat(),
+                    "last_synced": datetime.now(timezone.utc).strftime(
+                        "%Y-%m-%dT%H:%M:%SZ"
+                    ),
+                    "status": "Draft / Unlisted"
+                    if DEFAULT_PRIVACY == "unlisted"
+                    else DEFAULT_PRIVACY,
+                }
+            )
+            if date_fmt and not entry.get("upload_date"):
+                entry["upload_date"] = date_fmt
+            known[vid] = entry
             STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
             mp4_file.unlink(missing_ok=True)
