@@ -1,0 +1,96 @@
+{
+  "book": {
+    "blurb": "Dr. Phil Heath is the author of \"Treasure and Genius in Genesis\", available on Amazon and audio platforms.",
+    "title": "Treasure and Genius in Genesis",
+    "url": "https://a.co/d/j6uewR5"
+  },
+  "category_id": "22",
+  "channel_name": "Scripture & Discipleship with Dr. Phil Heath",
+  "default_tags": [
+    "Dr Phil Heath",
+    "Scripture and Discipleship",
+    "Bible teaching",
+    "Christian discipleship",
+    "Treasure and Genius in Genesis"
+  ],
+  "series": [
+    {
+      "colour": "#7A5C2E",
+      "name": "Leadership",
+      "patterns": [
+        "leadership",
+        "where there is no vision"
+      ]
+    },
+    {
+      "colour": "#66713A",
+      "name": "Treasure and Genius in Genesis — Book Readings",
+      "patterns": [
+        "treasure and genius",
+        "reading from my book",
+        "boundaries"
+      ]
+    },
+    {
+      "colour": "#3F6B4F",
+      "name": "Romans 12 — Living the Faith",
+      "patterns": [
+        "mercy exercise",
+        "without hypocrisy",
+        "hate what is evil",
+        "overcome evil",
+        "agape",
+        "christian unity",
+        "freedom causes",
+        "conscience",
+        "accept one another",
+        "righteousness of christ",
+        "putting on christ",
+        "exhortation",
+        "give with generosity",
+        "teach diligently"
+      ]
+    },
+    {
+      "colour": "#8A7A5C",
+      "name": "Archive Teachings (2020)",
+      "patterns": []
+    },
+    {
+      "colour": "#5C4A2F",
+      "name": "Teachings",
+      "patterns": []
+    }
+  ],
+  "short_brand": "SCRIPTURE & DISCIPLESHIP",
+  "style": {
+    "accent": "#66713A",
+    "background": "#F4ECD8",
+    "font_bold_candidates": [
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+      "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+      "C:/Windows/Fonts/arialbd.ttf"
+    ],
+    "font_regular_candidates": [
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+      "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+      "C:/Windows/Fonts/arial.ttf"
+    ],
+    "muted": "#EFE3C8",
+    "panel": "#4A3520",
+    "text": "#38271A"
+  },
+  "branding": {
+    "source": "Treasure and Genius in Genesis book cover (Dr. Phil Heath): cream/parchment-to-light-green gradient, brown wooden cross and brown serif/script title, green serpent, muted olive-green promo banner. Cover verified via publisher/Facebook/Instagram promo images Dec 16, 2026; Amazon product page returned 403, so hexes are a design translation of the cover colours, not pixel samples.",
+    "palette": {
+      "parchment_cream": "#F4ECD8",
+      "wood_brown": "#4A3520",
+      "dark_brown_text": "#38271A",
+      "serpent_olive_green": "#66713A",
+      "deep_green": "#3F6B4F",
+      "bronze_brown": "#7A5C2E",
+      "taupe": "#8A7A5C"
+    },
+    "motif": "Wooden cross with green serpent at its base (Genesis) — use as channel motif in banner/profile art; keep thumbnails text-led for legibility."
+  }
+}
