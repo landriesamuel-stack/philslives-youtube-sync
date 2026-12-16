@@ -76,6 +76,7 @@ def upload_banner(yt, channel_id, banner_path=BANNER_PATH, media_factory=None):
     validate_image(banner_path, max_bytes=BANNER_MAX_BYTES, exact_size=(2560, 1440))
     if media_factory is None:
         from googleapiclient.http import MediaFileUpload
+
         media_factory = MediaFileUpload
     resp = yt.channelBanners().insert(
         channelId=channel_id,
@@ -97,6 +98,7 @@ def apply_watermark(yt, channel_id, watermark_path=WATERMARK_PATH, media_factory
     validate_image(watermark_path, max_bytes=WATERMARK_MAX_BYTES, square=True)
     if media_factory is None:
         from googleapiclient.http import MediaFileUpload
+
         media_factory = MediaFileUpload
     timing = dict(CONFIG.get("branding", {}).get(
         "watermark_timing", {"type": "offsetFromStart", "offsetMs": 0}))
@@ -118,6 +120,33 @@ def get_service(token_file):
     creds = Credentials.from_authorized_user_info(json.loads(raw), SCOPES)
     if creds.expired and creds.refresh_token:
         creds.refresh(Request())
+    # httplib2 misreads ALL_PROXY (socks) in some environments, causing SSL
+    # WRONG_VERSION_NUMBER; pin it to the https proxy explicitly when set.
+    proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
+    if proxy:
+        import urllib.parse
+
+        import httplib2
+        from google_auth_httplib2 import AuthorizedHttp
+
+        u = urllib.parse.urlparse(proxy)
+        proxy_info = httplib2.ProxyInfo(
+            httplib2.socks.PROXY_TYPE_HTTP,
+            u.hostname,
+            u.port,
+            proxy_user=urllib.parse.unquote(u.username) if u.username else None,
+            proxy_pass=urllib.parse.unquote(u.password) if u.password else None,
+        )
+        return build(
+            "youtube", "v3",
+            http=AuthorizedHttp(
+                creds,
+                http=httplib2.Http(
+                    proxy_info=proxy_info,
+                    ca_certs="/etc/ssl/certs/ca-certificates.crt",
+                ),
+            ),
+        )
     return build("youtube", "v3", credentials=creds)
 
 
@@ -145,6 +174,7 @@ def main():
         print("Re-run with --apply --i-understand-this-writes-to-youtube to write.")
         return
 
+    from googleapiclient.errors import HttpError
     from googleapiclient.http import MediaFileUpload
 
     yt = get_service(args.token_file)
@@ -158,8 +188,11 @@ def main():
             snippet = current["items"][0]["snippet"]
             snippet.update(title=normalized_title(v), description=normalized_description(v),
                            tags=tags_for(v), categoryId=CONFIG["category_id"])
-            yt.videos().update(part="snippet", body={"id": v["youtube_id"], "snippet": snippet}).execute()
-            print(f"  metadata ok {v['youtube_id']}")
+            try:
+                yt.videos().update(part="snippet", body={"id": v["youtube_id"], "snippet": snippet}).execute()
+                print(f"  metadata ok {v['youtube_id']}")
+            except HttpError as e:
+                print(f"  !! metadata failed {v['youtube_id']}: {e.resp.status} {e._get_reason() if hasattr(e,'_get_reason') else ''}")
 
     if "thumbnails" not in skip:
         for v in videos:
@@ -167,9 +200,12 @@ def main():
             if not path.exists():
                 print(f"  !! no thumbnail for {v['youtube_id']} (run make_thumbnails.py)")
                 continue
-            yt.thumbnails().set(videoId=v["youtube_id"],
-                                media_body=MediaFileUpload(str(path), mimetype="image/jpeg")).execute()
-            print(f"  thumbnail ok {v['youtube_id']}")
+            try:
+                yt.thumbnails().set(videoId=v["youtube_id"],
+                                    media_body=MediaFileUpload(str(path), mimetype="image/jpeg")).execute()
+                print(f"  thumbnail ok {v['youtube_id']}")
+            except HttpError as e:
+                print(f"  !! thumbnail failed {v['youtube_id']}: {e.resp.status}")
 
     if "playlists" not in skip:
         existing = {}
@@ -187,14 +223,21 @@ def main():
                 }).execute()
                 existing[name] = created["id"]
                 print(f"  playlist created: {name}")
-            items = yt.playlistItems().list(part="contentDetails", playlistId=existing[name],
-                                            maxResults=50).execute()
-            if v["youtube_id"] not in {i["contentDetails"]["videoId"] for i in items.get("items", [])}:
-                yt.playlistItems().insert(part="snippet", body={"snippet": {
-                    "playlistId": existing[name],
-                    "resourceId": {"kind": "youtube#video", "videoId": v["youtube_id"]},
-                }}).execute()
-                print(f"  added {v['youtube_id']} -> {name}")
+            try:
+                items = yt.playlistItems().list(part="contentDetails", playlistId=existing[name],
+                                                maxResults=50).execute()
+                existing_ids = {i["contentDetails"]["videoId"] for i in items.get("items", [])}
+            except HttpError:
+                existing_ids = set()  # empty/new playlist lists as 404
+            if v["youtube_id"] not in existing_ids:
+                try:
+                    yt.playlistItems().insert(part="snippet", body={"snippet": {
+                        "playlistId": existing[name],
+                        "resourceId": {"kind": "youtube#video", "videoId": v["youtube_id"]},
+                    }}).execute()
+                    print(f"  added {v['youtube_id']} -> {name}")
+                except HttpError as e:
+                    print(f"  !! playlist add failed {v['youtube_id']} -> {name}: {e.resp.status}")
 
     if "channel" not in skip or "banner" not in skip or "watermark" not in skip:
         mine = yt.channels().list(part="snippet,brandingSettings", mine=True).execute()["items"][0]
@@ -207,7 +250,7 @@ def main():
                 "bannerExternalUrl"] = banner_url
             print("  banner uploaded via channelBanners.insert")
         if "channel" not in skip:
-            mine["snippet"]["description"] = (
+            mine.setdefault("brandingSettings", {}).setdefault("channel", {})["description"] = (
                 f"{CONFIG['channel_name']} — Bible teaching and discipleship with Dr. Phil Heath.\n\n"
                 f"📖 \"{book['title']}\" by Dr. Phil Heath: {book['url']}\n"
                 "Available on Amazon and audio platforms.\n\n"
@@ -217,7 +260,10 @@ def main():
                 '"Phil Heath" "Scripture and Discipleship" "Bible teaching" discipleship '
                 '"Treasure and Genius in Genesis" Genesis Romans leadership'
             )
-        yt.channels().update(part="snippet,brandingSettings", body=mine).execute()
+        # brandingSettings cannot be combined with other parts
+        yt.channels().update(part="brandingSettings",
+                             body={"id": channel_id,
+                                   "brandingSettings": mine.get("brandingSettings", {})}).execute()
         print("  channel update ok (description/keywords/banner as selected; About links/profile pic are manual — see README)")
 
     if "watermark" not in skip:
