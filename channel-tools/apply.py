@@ -14,8 +14,12 @@ What it does, in order (each step skippable):
   1. videos.update   — normalized title/description/tags/category (privacy untouched)
   2. thumbnails.set  — generated thumbnails (channel must be phone-verified)
   3. playlists       — create series playlists if missing, add videos in date order
-  4. channels.update — channel description + keywords incl. book (see README
-                       for what the API cannot do: About links, layout, end screens)
+  4. channelBanners.insert + channels.update — upload the generated
+     2560x1440 banner, set brandingSettings.image.bannerExternalUrl, plus
+     channel description + keywords incl. book
+  5. watermarks.set  — square transparent cross/serpent watermark (optional)
+Profile picture/avatar has NO YouTube Data API endpoint (Studio-only).
+See README for other manual items: About links, layout, end screens.
 """
 import argparse
 import json
@@ -25,6 +29,82 @@ import sys
 from common import CONFIG, HERE, classify, load_videos, normalized_description, normalized_title, tags_for
 
 SCOPES = ["https://www.googleapis.com/auth/youtube"]
+
+BANNER_PATH = HERE / CONFIG.get("branding", {}).get("banner_path", "samples/banner-mock.jpg")
+WATERMARK_PATH = HERE / CONFIG.get("branding", {}).get("watermark_path", "samples/watermark.png")
+# channelBanners.insert: 16:9, >=2048x1152 (2560x1440 recommended), <=6MiB, JPEG/PNG.
+BANNER_MAX_BYTES = 6 * 1024 * 1024
+# watermarks.set: square recommended 150-1920px, <=10MB, JPEG/PNG.
+WATERMARK_MAX_BYTES = 10 * 1024 * 1024
+
+
+def validate_image(path, *, max_bytes, min_size=None, exact_size=None, square=False):
+    """Fail loudly before any write if an asset cannot be accepted."""
+    path = _as_path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"{path} missing (run make_banner.py / make_watermark.py)")
+    size = path.stat().st_size
+    if size > max_bytes:
+        raise ValueError(f"{path.name} is {size} bytes, limit is {max_bytes}")
+    try:
+        from PIL import Image
+        with Image.open(path) as img:
+            dims = img.size
+    except ImportError:
+        return None  # Pillow optional; size check above still applied
+    if exact_size and dims != exact_size:
+        raise ValueError(f"{path.name} is {dims[0]}x{dims[1]}, expected {exact_size[0]}x{exact_size[1]}")
+    if min_size and (dims[0] < min_size[0] or dims[1] < min_size[1]):
+        raise ValueError(f"{path.name} is {dims[0]}x{dims[1]}, minimum is {min_size[0]}x{min_size[1]}")
+    if square and dims[0] != dims[1]:
+        raise ValueError(f"{path.name} is {dims[0]}x{dims[1]}, watermark must be square")
+    return dims
+
+
+def _as_path(path):
+    from pathlib import Path
+    return Path(path)
+
+
+def upload_banner(yt, channel_id, banner_path=BANNER_PATH, media_factory=None):
+    """channelBanners.insert -> returned url for bannerExternalUrl.
+
+    Idempotent-ish: re-running re-uploads the same generated image and
+    re-sets the same banner (new opaque URL, same visual result, 50 units).
+    Skip with --skip banner to avoid the quota on metadata-only re-runs.
+    """
+    validate_image(banner_path, max_bytes=BANNER_MAX_BYTES, exact_size=(2560, 1440))
+    if media_factory is None:
+        from googleapiclient.http import MediaFileUpload
+        media_factory = MediaFileUpload
+    resp = yt.channelBanners().insert(
+        channelId=channel_id,
+        media_body=media_factory(str(banner_path), mimetype="image/jpeg"),
+    ).execute()
+    url = resp.get("url")
+    if not url:
+        raise RuntimeError(f"channelBanners.insert returned no url: {resp!r}")
+    return url
+
+
+def apply_watermark(yt, channel_id, watermark_path=WATERMARK_PATH, media_factory=None):
+    """watermarks.set with the cross/serpent PNG; links to the channel itself.
+
+    Timing from config branding.watermark_timing (default offsetFromStart 0,
+    no durationMs = shown for the whole video). Re-running replaces the
+    watermark with the same image (idempotent result, 50 units).
+    """
+    validate_image(watermark_path, max_bytes=WATERMARK_MAX_BYTES, square=True)
+    if media_factory is None:
+        from googleapiclient.http import MediaFileUpload
+        media_factory = MediaFileUpload
+    timing = dict(CONFIG.get("branding", {}).get(
+        "watermark_timing", {"type": "offsetFromStart", "offsetMs": 0}))
+    return yt.watermarks().set(
+        channelId=channel_id,
+        body={"timing": timing, "targetChannelId": channel_id},
+        media_body=media_factory(str(watermark_path), mimetype="image/png"),
+    ).execute()
 
 
 def get_service(token_file):
@@ -46,7 +126,7 @@ def main():
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--i-understand-this-writes-to-youtube", action="store_true")
     ap.add_argument("--token-file")
-    ap.add_argument("--skip", default="", help="comma list: metadata,thumbnails,playlists,channel")
+    ap.add_argument("--skip", default="", help="comma list: metadata,thumbnails,playlists,channel,banner,watermark")
     args = ap.parse_args()
     write = args.apply and args.i_understand_this_writes_to_youtube
     skip = {s.strip() for s in args.skip.split(",") if s.strip()}
@@ -56,6 +136,12 @@ def main():
     if not write:
         for v in videos:
             print(f"  would update {v['youtube_id']} [{classify(v)['name']}] {normalized_title(v)[:70]}")
+        if "banner" not in skip:
+            print(f"  would upload banner {BANNER_PATH} via channelBanners.insert, "
+                  "then channels.update brandingSettings.image.bannerExternalUrl")
+        if "watermark" not in skip:
+            print(f"  would set watermark {WATERMARK_PATH} via watermarks.set")
+        print("  profile picture: no API exists (Studio-only manual upload)")
         print("Re-run with --apply --i-understand-this-writes-to-youtube to write.")
         return
 
@@ -110,23 +196,36 @@ def main():
                 }}).execute()
                 print(f"  added {v['youtube_id']} -> {name}")
 
-    if "channel" not in skip:
+    if "channel" not in skip or "banner" not in skip or "watermark" not in skip:
         mine = yt.channels().list(part="snippet,brandingSettings", mine=True).execute()["items"][0]
+        channel_id = mine["id"]
+    if "channel" not in skip or "banner" not in skip:
         book = CONFIG["book"]
-        mine["snippet"]["description"] = (
-            f"{CONFIG['channel_name']} — Bible teaching and discipleship with Dr. Phil Heath.\n\n"
-            f"📖 \"{book['title']}\" by Dr. Phil Heath: {book['url']}\n"
-            "Available on Amazon and audio platforms.\n\n"
-            "New teachings are archived here from Facebook Live."
-        )
-        mine.setdefault("brandingSettings", {}).setdefault("channel", {})["keywords"] = (
-            '"Phil Heath" "Scripture and Discipleship" "Bible teaching" discipleship '
-            '"Treasure and Genius in Genesis" Genesis Romans leadership'
-        )
+        if "banner" not in skip:
+            banner_url = upload_banner(yt, channel_id, media_factory=MediaFileUpload)
+            mine.setdefault("brandingSettings", {}).setdefault("image", {})[
+                "bannerExternalUrl"] = banner_url
+            print("  banner uploaded via channelBanners.insert")
+        if "channel" not in skip:
+            mine["snippet"]["description"] = (
+                f"{CONFIG['channel_name']} — Bible teaching and discipleship with Dr. Phil Heath.\n\n"
+                f"📖 \"{book['title']}\" by Dr. Phil Heath: {book['url']}\n"
+                "Available on Amazon and audio platforms.\n\n"
+                "New teachings are archived here from Facebook Live."
+            )
+            mine.setdefault("brandingSettings", {}).setdefault("channel", {})["keywords"] = (
+                '"Phil Heath" "Scripture and Discipleship" "Bible teaching" discipleship '
+                '"Treasure and Genius in Genesis" Genesis Romans leadership'
+            )
         yt.channels().update(part="snippet,brandingSettings", body=mine).execute()
-        print("  channel description + keywords ok (About links/banner are manual — see README)")
+        print("  channel update ok (description/keywords/banner as selected; About links/profile pic are manual — see README)")
 
-    print("Done. Re-running is safe: every step is idempotent.")
+    if "watermark" not in skip:
+        apply_watermark(yt, channel_id, media_factory=MediaFileUpload)
+        print("  watermark ok via watermarks.set")
+
+    print("Done. Re-running is safe: every step is idempotent "
+          "(banner/watermark re-upload the same generated images).")
 
 
 if __name__ == "__main__":

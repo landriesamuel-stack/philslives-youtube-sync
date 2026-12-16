@@ -60,7 +60,9 @@ def main():
         f"- thumbnails.set x{len(uploaded)} = {len(uploaded) * 50} units",
         f"- playlists.insert x{len(by_series)} + playlistItems.insert x{len(uploaded)}"
         f" = {len(by_series) * 50 + len(uploaded) * 50} units",
+        "- channelBanners.insert + channels.update = 100 units; watermarks.set = 50 units",
         "- Default daily quota is 10,000 units, so one full pass fits easily.",
+        "- Profile picture: no API endpoint exists (Studio-only manual upload).",
         "",
         "Backlog videos get the same treatment automatically once uploaded,",
         "by re-running plan.py + apply.py (both are idempotent).",
