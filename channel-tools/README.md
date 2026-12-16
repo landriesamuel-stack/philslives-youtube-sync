@@ -31,8 +31,13 @@ Series classification, colours, tags and the book footer live in `config.json`
    account with scope `https://www.googleapis.com/auth/youtube` (full manage).
    ⚠️ The existing pipeline token only has `youtube.upload` — enough to upload,
    **not** enough for `videos.update`, playlists or `channels.update`.
-   Re-consent once with the wider scope. Provide it via `--token-file PATH`
+   Re-consent once with the wider scope:
+   `python3 reauth.py --client-secrets PATH_TO_client_secret.json`
+   (browser sign-in as scripturediscipleshipministry@gmail.com; saves
+   `youtube_token_full.json`). Provide it via `--token-file PATH`
    or env var `YOUTUBE_TOKEN_JSON`. Never commit it (see `.gitignore`).
+   Optionally replace the GitHub Actions `YOUTUBE_TOKEN_JSON` secret with the
+   full-scope token — it still covers uploads.
 4. Apply: `python3 apply.py --apply --i-understand-this-writes-to-youtube --token-file PATH`
    Use `--skip metadata,thumbnails,playlists,channel` to run a subset.
    Re-running is safe; backlog videos are picked up automatically once uploaded.
