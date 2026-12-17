@@ -214,6 +214,47 @@ def main():
             except HttpError as e:
                 print(f"  !! metadata failed {v['youtube_id']}: {e.resp.status} {e._get_reason() if hasattr(e,'_get_reason') else ''}")
 
+        # Manual uploads (on channel, absent from state.json): no Facebook
+        # date exists, so recordingDate falls back to YouTube publishedAt.
+        # recordingDetails-only update; their titles/descriptions untouched.
+        try:
+            ch = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]
+            uploads = ch["contentDetails"]["relatedPlaylists"]["uploads"]
+            known = {v["youtube_id"] for v in videos}
+            page = None
+            while True:
+                resp = yt.playlistItems().list(
+                    part="contentDetails,snippet", playlistId=uploads,
+                    maxResults=50, pageToken=page).execute()
+                for item in resp.get("items", []):
+                    vid = item["contentDetails"]["videoId"]
+                    if vid in known:
+                        continue
+                    published = item["snippet"].get("publishedAt")
+                    rec_date = recording_date({}, published_at=published)
+                    if not rec_date:
+                        print(f"  !! manual {vid} no publishedAt; recordingDate left unset")
+                        continue
+                    cur = yt.videos().list(part="recordingDetails", id=vid).execute()
+                    details = {}
+                    if cur.get("items"):
+                        details = dict(cur["items"][0].get("recordingDetails") or {})
+                    if details.get("recordingDate", "")[:10] == rec_date[:10]:
+                        print(f"  manual {vid} recordingDate already {rec_date[:10]}")
+                        continue
+                    details["recordingDate"] = rec_date
+                    try:
+                        yt.videos().update(part="recordingDetails", body={
+                            "id": vid, "recordingDetails": details}).execute()
+                        print(f"  manual {vid} recordingDate={rec_date} (publishedAt fallback)")
+                    except HttpError as e:
+                        print(f"  !! manual {vid} recordingDate failed: {e.resp.status}")
+                page = resp.get("nextPageToken")
+                if not page:
+                    break
+        except HttpError as e:
+            print(f"  !! manual-upload recordingDate pass failed: {e.resp.status}")
+
     if "thumbnails" not in skip:
         for v in videos:
             path = HERE / "thumbnails" / f"{v['youtube_id']}.jpg"
