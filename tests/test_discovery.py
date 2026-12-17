@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from github_pipeline import SHARE_URL_RE, extract_video_ids
+from github_pipeline import SHARE_URL_RE, extract_video_ids, select_work_items
 
 
 def test_extracts_all_url_shapes_newest_first():
@@ -44,6 +44,30 @@ def test_new_items_precede_backlog_under_cap():
     work = (new_items + backlog_items)[:5]
     assert work[0][0] == "1226927330282839"
     assert len(work) == 5
+
+
+def test_backlog_selected_with_zero_discovery():
+    # Run #8 regression: discovery finds nothing new, backlog must
+    # still be selected, newest upload_date first, uploaded excluded.
+    known = {
+        "111": {"youtube_id": "local_backlog", "upload_date": "2026-12-01"},
+        "222": {"youtube_id": None, "upload_date": "2026-12-10"},
+        "333": {"youtube_id": "abc123", "upload_date": "2026-12-15"},
+        "444": {"youtube_id": "", "upload_date": "2026-12-05"},
+    }
+    new_items, backlog_items = select_work_items(known, {})
+    assert new_items == []
+    assert [vid for vid, _ in backlog_items] == ["222", "444", "111"]
+    assert all("watch/?v=" in url for _, url in backlog_items)
+
+
+def test_new_before_backlog_and_discovered_url_reused():
+    known = {"111": {"youtube_id": "local_backlog", "upload_date": "2026-12-01"}}
+    discovered = {"999": "https://www.facebook.com/watch/?v=999",
+                  "111": "https://www.facebook.com/philip.heath.9212/videos/111"}
+    new_items, backlog_items = select_work_items(known, discovered)
+    assert [vid for vid, _ in new_items] == ["999"]
+    assert backlog_items[0][1].endswith("/videos/111")
 
 
 if __name__ == "__main__":
