@@ -54,7 +54,10 @@ Nothing here holds state — `../state.json` plus `config.json` fully recreate i
 
 ## What the API can and cannot do
 
-**Scriptable (done here):** video title/description/tags/category, custom
+**Scriptable (done here):** video title/description/tags/category,
+`recordingDetails.recordingDate` set to the Facebook live date
+(`state.json` `upload_date`, midday UTC since no time-of-day is recorded;
+manual uploads not in state fall back to YouTube `publishedAt`), custom
 thumbnails (channel must be phone-verified), playlists + ordering, channel
 description and keywords, book link in every description and the channel
 description, **banner image** (`channelBanners.insert` of the generated

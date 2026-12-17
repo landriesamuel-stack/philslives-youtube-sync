@@ -88,3 +88,22 @@ def tags_for(entry):
             out.append(tag)
             total += len(tag) + 1
     return out
+
+
+def recording_date(entry, published_at=None):
+    """RFC3339 recordingDate for videos.update recordingDetails.
+
+    Source of truth is the Facebook live date in state.json (`upload_date`,
+    YYYY-MM-DD; no time-of-day is recorded, so midday UTC is used to keep
+    the calendar date stable in every timezone). Manual uploads not in
+    state.json have no Facebook date: fall back to the YouTube
+    snippet.publishedAt passed in by the caller. Returns None when neither
+    is available/parseable, so the caller can report a missing date
+    instead of writing a wrong one.
+    """
+    date = (entry or {}).get("upload_date") or ""
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return f"{date}T12:00:00Z"
+    if published_at and re.match(r"\d{4}-\d{2}-\d{2}T", published_at):
+        return published_at
+    return None
