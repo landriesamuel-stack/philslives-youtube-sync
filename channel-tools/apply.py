@@ -11,7 +11,10 @@ videos.update / playlists / channels.update — re-consent once with the wider
 scope before first use. This script never prints token contents.
 
 What it does, in order (each step skippable):
-  1. videos.update   — normalized title/description/tags/category (privacy untouched)
+  1. videos.update   — normalized title/description/tags/category plus
+                       recordingDetails.recordingDate = Facebook live date
+                       from state.json upload_date (publishedAt fallback for
+                       manual uploads; privacy untouched)
   2. thumbnails.set  — generated thumbnails (channel must be phone-verified)
   3. playlists       — create series playlists if missing, add videos in date order
   4. channelBanners.insert + channels.update — upload the generated
@@ -26,7 +29,7 @@ import json
 import os
 import sys
 
-from common import CONFIG, HERE, classify, load_videos, normalized_description, normalized_title, tags_for
+from common import CONFIG, HERE, classify, load_videos, normalized_description, normalized_title, recording_date, tags_for
 
 SCOPES = ["https://www.googleapis.com/auth/youtube"]
 
@@ -164,7 +167,9 @@ def main():
     print(f"{'APPLYING' if write else 'DRY RUN'}: {len(videos)} uploaded videos")
     if not write:
         for v in videos:
-            print(f"  would update {v['youtube_id']} [{classify(v)['name']}] {normalized_title(v)[:70]}")
+            print(f"  would update {v['youtube_id']} [{classify(v)['name']}] "
+                  f"recordingDate={recording_date(v) or 'MISSING (publishedAt fallback at apply)'} "
+                  f"{normalized_title(v)[:70]}")
         if "banner" not in skip:
             print(f"  would upload banner {BANNER_PATH} via channelBanners.insert, "
                   "then channels.update brandingSettings.image.bannerExternalUrl")
@@ -181,16 +186,31 @@ def main():
 
     if "metadata" not in skip:
         for v in videos:
-            current = yt.videos().list(part="snippet,status", id=v["youtube_id"]).execute()
+            current = yt.videos().list(
+                part="snippet,status,recordingDetails", id=v["youtube_id"]).execute()
             if not current.get("items"):
                 print(f"  !! {v['youtube_id']} not found, skipping")
                 continue
-            snippet = current["items"][0]["snippet"]
+            item = current["items"][0]
+            snippet = item["snippet"]
             snippet.update(title=normalized_title(v), description=normalized_description(v),
                            tags=tags_for(v), categoryId=CONFIG["category_id"])
+            # Created date = Facebook live date (state.json upload_date).
+            # Manual uploads absent from state fall back to publishedAt.
+            rec_date = recording_date(v, published_at=snippet.get("publishedAt"))
+            body = {"id": v["youtube_id"], "snippet": snippet}
+            part = "snippet"
+            if rec_date:
+                details = dict(item.get("recordingDetails") or {})
+                details["recordingDate"] = rec_date
+                body["recordingDetails"] = details
+                part = "snippet,recordingDetails"
+            else:
+                print(f"  !! {v['youtube_id']} no Facebook date or publishedAt; "
+                      "recordingDate left unset")
             try:
-                yt.videos().update(part="snippet", body={"id": v["youtube_id"], "snippet": snippet}).execute()
-                print(f"  metadata ok {v['youtube_id']}")
+                yt.videos().update(part=part, body=body).execute()
+                print(f"  metadata ok {v['youtube_id']} recordingDate={rec_date}")
             except HttpError as e:
                 print(f"  !! metadata failed {v['youtube_id']}: {e.resp.status} {e._get_reason() if hasattr(e,'_get_reason') else ''}")
 
