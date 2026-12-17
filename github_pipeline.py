@@ -292,6 +292,24 @@ def upload_video_requests(creds, body: dict, mp4_file: Path) -> dict:
     raise RuntimeError("Upload ended without a final response")
 
 
+def select_work_items(known: dict, discovered: dict) -> tuple[list, list]:
+    """(new_items, backlog_items): fresh discoveries first, then tracked
+    backlog newest-first. Backlog selection must never depend on
+    discovery succeeding (run #8, Dec 16 2026: a no-op run uploaded
+    nothing despite 20 backlog)."""
+    new_items = [(vid, url) for vid, url in discovered.items() if vid not in known]
+    backlog_items = [
+        (vid, discovered.get(vid) or f"https://www.facebook.com/watch/?v={vid}")
+        for vid, entry in sorted(
+            known.items(),
+            key=lambda kv: kv[1].get("upload_date") or "",
+            reverse=True,
+        )
+        if entry.get("youtube_id") in (None, "", "local_backlog")
+    ]
+    return new_items, backlog_items
+
+
 def main():
     token_json_str = os.environ.get("YOUTUBE_TOKEN_JSON", "").strip()
     if not token_json_str:
@@ -310,7 +328,20 @@ def main():
         print("SKIP_DISCOVERY=1: skipping Facebook profile scrape.")
         discovered = {}
     else:
-        discovered = scrape_video_links(cookie_text)
+        try:
+            discovered = scrape_video_links(cookie_text)
+        except Exception as e:
+            # Discovery failure must not gate the backlog: tracked
+            # backlog uploads proceed regardless. Only fatal when there
+            # is no backlog either (nothing else the run could do).
+            _, backlog_probe = select_work_items(state.get("videos", {}), {})
+            if not backlog_probe:
+                raise
+            print(
+                f"WARNING: discovery failed ({e}); continuing with "
+                f"{len(backlog_probe)} backlog item(s) only."
+            )
+            discovered = {}
 
     if URLS_FILE.exists():
         for line in URLS_FILE.read_text(encoding="utf-8").splitlines():
@@ -322,21 +353,7 @@ def main():
             discovered[key] = line
 
     known = state.setdefault("videos", {})
-    # Discovery order is newest-first (timeline scanned first); keep it.
-    new_items = [(vid, url) for vid, url in discovered.items() if vid not in known]
-
-    # Backlog entries already tracked in state but never uploaded to
-    # Phil's channel, newest first (latest lives are the priority; the
-    # Dec 16 re-upload starts with the most recent teachings).
-    backlog_items = [
-        (vid, discovered.get(vid) or f"https://www.facebook.com/watch/?v={vid}")
-        for vid, entry in sorted(
-            known.items(),
-            key=lambda kv: kv[1].get("upload_date") or "",
-            reverse=True,
-        )
-        if entry.get("youtube_id") in (None, "", "local_backlog")
-    ]
+    new_items, backlog_items = select_work_items(known, discovered)
 
     # Latest lives first (user priority Dec 16, 2026): new discoveries go
     # ahead of backlog so the batch cap can never starve a fresh live
@@ -503,6 +520,17 @@ def main():
             mp4_file.unlink(missing_ok=True)
             info_file.unlink(missing_ok=True)
             processed += 1
+
+        if processed == 0:
+            # Work existed but nothing uploaded (e.g. every download
+            # failed). Never exit green on that - it is how run #8
+            # silently no-oped with 20 backlog waiting.
+            raise RuntimeError(
+                f"0 of {len(work_items)} work item(s) uploaded "
+                f"(new={len(new_items)}, backlog={len(backlog_items)}); "
+                "see download failures above."
+            )
+        print(f"Uploaded {processed} video(s) this run.")
 
 
 if __name__ == "__main__":
