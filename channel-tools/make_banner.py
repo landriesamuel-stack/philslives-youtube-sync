@@ -4,7 +4,8 @@ Colours/motif come from the *Treasure and Genius in Genesis* cover
 (see config.json "branding"): parchment cream to light-green gradient,
 brown wooden cross, green serpent/olive accents, brown serif-style title.
 Local only, no credentials, no uploads. Output: samples/banner-mock.jpg
-Text is kept inside YouTube's 1546x423 centre safe area.
+All text/motif kept inside the 1235x338 centre safe area (x 662-1897,
+y 551-889) so mobile/TV crops never cut it.
 Usage: python3 make_banner.py
 """
 from pathlib import Path
@@ -42,21 +43,22 @@ def main():
     d.rectangle([0, 0, W, 26], fill=OLIVE)
     d.rectangle([0, H - 26, W, H], fill=BROWN)
 
-    # Wooden cross motif, right of the safe area text block.
-    cx, top, bottom, arm_y, half_w, arm_half = 1980, 330, 1110, 560, 55, 210
+    # Safe area: 1235x338 centred -> x 662..1897, y 551..889.
+    # Small wooden cross motif inside safe area, left of text.
+    cx, top, bottom, arm_y, half_w, arm_half = 760, 575, 865, 665, 20, 75
     d.rectangle([cx - half_w, top, cx + half_w, bottom], fill=BROWN)
     d.rectangle([cx - arm_half, arm_y - half_w, cx + arm_half, arm_y + half_w], fill=BROWN)
-    # Serpent coil at the base (stylised olive arcs).
-    for i, r in enumerate((190, 150, 110)):
-        d.arc([cx - r, bottom - 130 - i * 34, cx + r, bottom + 60 - i * 34],
-              start=15, end=345, fill=OLIVE, width=30)
+    for i, r in enumerate((70, 52, 36)):
+        d.arc([cx - r, bottom - 48 - i * 14, cx + r, bottom + 22 - i * 14],
+              start=15, end=345, fill=OLIVE, width=12)
 
     bold, regular = style["font_bold_candidates"], style["font_regular_candidates"]
-    d.text((507, 520), "SCRIPTURE &", font=font(bold, 120), fill=DARK)
-    d.text((507, 660), "DISCIPLESHIP", font=font(bold, 120), fill=DARK)
-    d.text((510, 820), "with Dr. Phil Heath", font=font(regular, 64), fill=BROWN)
-    d.text((510, 910), "Author of Treasure and Genius in Genesis",
-           font=font(regular, 46), fill=OLIVE)
+    tx = 880
+    d.text((tx, 565), "SCRIPTURE &", font=font(bold, 76), fill=DARK)
+    d.text((tx, 650), "DISCIPLESHIP", font=font(bold, 76), fill=DARK)
+    d.text((tx + 2, 745), "with Dr. Phil Heath", font=font(regular, 44), fill=BROWN)
+    d.text((tx + 2, 805), "Author of Treasure and Genius in Genesis",
+           font=font(regular, 32), fill=OLIVE)
 
     out = HERE / "samples" / "banner-mock.jpg"
     out.parent.mkdir(exist_ok=True)
