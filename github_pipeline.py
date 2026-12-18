@@ -292,11 +292,23 @@ def upload_video_requests(creds, body: dict, mp4_file: Path) -> dict:
     raise RuntimeError("Upload ended without a final response")
 
 
+def is_dead_lettered(entry: dict) -> bool:
+    """Dead-lettered entries stay recorded in state (history/archive
+    record intact) but are excluded from the work queue. Dec 18, 2026:
+    four Nov 12-17, 2026 items whose downloads fail on every URL shape
+    (yt-dlp 'No video found') were dead-lettered at the user's direction
+    so they stop tripping the fail-loud guard on every run (run #14).
+    Clear the flag in state.json to retry one."""
+    return bool(entry.get("dead_lettered"))
+
+
 def select_work_items(known: dict, discovered: dict) -> tuple[list, list]:
     """(new_items, backlog_items): fresh discoveries first, then tracked
     backlog newest-first. Backlog selection must never depend on
     discovery succeeding (run #8, Dec 16 2026: a no-op run uploaded
-    nothing despite 20 backlog)."""
+    nothing despite 20 backlog). Dead-lettered entries are never work
+    items, so a run whose only remaining backlog is dead-lettered has
+    an empty queue and exits green instead of failing loud."""
     new_items = [(vid, url) for vid, url in discovered.items() if vid not in known]
     backlog_items = [
         (vid, discovered.get(vid) or f"https://www.facebook.com/watch/?v={vid}")
@@ -306,6 +318,7 @@ def select_work_items(known: dict, discovered: dict) -> tuple[list, list]:
             reverse=True,
         )
         if entry.get("youtube_id") in (None, "", "local_backlog")
+        and not is_dead_lettered(entry)
     ]
     return new_items, backlog_items
 
@@ -371,6 +384,13 @@ def main():
             "WARNING: no new videos discovered; latest tracked upload_date "
             f"is {latest_known or 'unknown'}. If Phil streamed since then, "
             "discovery missed it - check cookies / add the URL to new_urls.txt."
+        )
+
+    dead_lettered = [vid for vid, e in known.items() if is_dead_lettered(e)]
+    if dead_lettered:
+        print(
+            f"Dead-lettered (recorded, excluded from queue): "
+            f"{len(dead_lettered)} item(s): {', '.join(sorted(dead_lettered))}"
         )
 
     if not work_items:
