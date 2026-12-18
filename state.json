@@ -59,8 +59,11 @@
       "last_synced": "2026-12-16T15:16:48Z",
       "duration_sec": 724,
       "upload_date": "2026-11-17",
-      "status": "Backlog",
-      "previous_youtube_id_personal_channel": "te85fgkebsg"
+      "status": "Dead-lettered",
+      "previous_youtube_id_personal_channel": "te85fgkebsg",
+      "dead_lettered": true,
+      "dead_letter_reason": "Download fails on every Facebook URL shape (yt-dlp: No video found); dead-lettered Dec 18, 2026 at user's direction to clear known stuck items from the sync queue. Record kept; clear dead_lettered to retry.",
+      "dead_letter_date": "2026-12-18"
     },
     "1665912171847413": {
       "uploaded_at": "2026-12-15T18:53:48.2529776Z",
@@ -91,7 +94,10 @@
       "last_synced": "2026-12-15T20:05:13Z",
       "duration_sec": 405,
       "upload_date": "2026-11-13",
-      "status": "Backlog"
+      "status": "Dead-lettered",
+      "dead_lettered": true,
+      "dead_letter_reason": "Download fails on every Facebook URL shape (yt-dlp: No video found); dead-lettered Dec 18, 2026 at user's direction to clear known stuck items from the sync queue. Record kept; clear dead_lettered to retry.",
+      "dead_letter_date": "2026-12-18"
     },
     "1608006833745460": {
       "youtube_id": "QM1QXgCz7SM",
@@ -190,7 +196,10 @@
       "last_synced": "2026-12-15T20:05:13Z",
       "duration_sec": 680,
       "upload_date": "2026-11-12",
-      "status": "Backlog"
+      "status": "Dead-lettered",
+      "dead_lettered": true,
+      "dead_letter_reason": "Download fails on every Facebook URL shape (yt-dlp: No video found); dead-lettered Dec 18, 2026 at user's direction to clear known stuck items from the sync queue. Record kept; clear dead_lettered to retry.",
+      "dead_letter_date": "2026-12-18"
     },
     "10163645566650392": {
       "youtube_id": "GA8tu25fy9U",
@@ -232,7 +241,10 @@
       "last_synced": "2026-12-15T20:05:13Z",
       "duration_sec": 700,
       "upload_date": "2026-11-16",
-      "status": "Backlog"
+      "status": "Dead-lettered",
+      "dead_lettered": true,
+      "dead_letter_reason": "Download fails on every Facebook URL shape (yt-dlp: No video found); dead-lettered Dec 18, 2026 at user's direction to clear known stuck items from the sync queue. Record kept; clear dead_lettered to retry.",
+      "dead_letter_date": "2026-12-18"
     },
     "1683342696533228": {
       "uploaded_at": "2026-12-17T16:21:46.956496+00:00",

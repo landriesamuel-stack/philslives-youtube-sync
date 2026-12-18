@@ -9,7 +9,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from github_pipeline import SHARE_URL_RE, extract_video_ids, select_work_items
+from github_pipeline import (
+    SHARE_URL_RE,
+    extract_video_ids,
+    is_dead_lettered,
+    select_work_items,
+)
 
 
 def test_extracts_all_url_shapes_newest_first():
@@ -68,6 +73,42 @@ def test_new_before_backlog_and_discovered_url_reused():
     new_items, backlog_items = select_work_items(known, discovered)
     assert [vid for vid, _ in new_items] == ["999"]
     assert backlog_items[0][1].endswith("/videos/111")
+
+
+def test_dead_lettered_excluded_from_backlog_but_new_still_first():
+    # Dec 18, 2026: four stuck Nov 12-17 downloads dead-lettered. They
+    # stay in state but never enter the queue; a fresh live still does.
+    known = {
+        "2291817114999634": {"youtube_id": "local_backlog",
+                             "upload_date": "2026-11-17", "dead_lettered": True},
+        "40009352835375112": {"youtube_id": "local_backlog",
+                              "upload_date": "2026-11-16", "dead_lettered": True},
+        "1466043422135139": {"youtube_id": "local_backlog",
+                             "upload_date": "2026-11-13", "dead_lettered": True},
+        "985381547964480": {"youtube_id": "local_backlog",
+                            "upload_date": "2026-11-12", "dead_lettered": True},
+        "555": {"youtube_id": "local_backlog", "upload_date": "2026-12-01"},
+    }
+    discovered = {"999": "https://www.facebook.com/watch/?v=999",
+                  "2291817114999634": "https://www.facebook.com/watch/?v=2291817114999634"}
+    new_items, backlog_items = select_work_items(known, discovered)
+    assert [vid for vid, _ in new_items] == ["999"]
+    assert [vid for vid, _ in backlog_items] == ["555"]
+
+
+def test_only_dead_lettered_remaining_is_empty_queue():
+    # Run #14 regression: only dead-lettered backlog remains, so the
+    # queue is empty and main() exits green instead of failing loud.
+    known = {
+        "111": {"youtube_id": "local_backlog", "upload_date": "2026-11-17",
+                "dead_lettered": True, "dead_letter_date": "2026-12-18"},
+        "222": {"youtube_id": "abc123", "upload_date": "2026-12-17"},
+    }
+    new_items, backlog_items = select_work_items(known, {})
+    assert new_items == [] and backlog_items == []
+    assert is_dead_lettered(known["111"])
+    assert not is_dead_lettered(known["222"])
+    assert not is_dead_lettered({})
 
 
 if __name__ == "__main__":
