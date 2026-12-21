@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
-  <title>Scripture &amp; Discipleship Studio — Dr. Phil Heath</title>
+  <title>Scripture &amp; Discipleship — Dr. Phil Heath</title>
   <script>
     // Set theme before first paint to avoid a flash of the wrong theme.
     (function () {
@@ -17,122 +17,120 @@
     })();
   </script>
   <style>
+    /* Ministry palette, from Treasure and Genius in Genesis:
+       parchment cream, wood / dark brown, serpent olive green, bronze. */
     :root {
-      --bg: #f6f4ef;
-      --surface: #ffffff;
-      --surface-alt: #fbfaf7;
-      --ink: #1b2220;
-      --muted: #4f5a56;
-      --border: #dfd9ce;
-      --accent: #1d4ed8;
-      --accent-ink: #1d4ed8;
-      --accent-soft: #eff6ff;
-      --on-accent: #ffffff;
-      --ok-bg: #d1fae5;
-      --ok-ink: #065f46;
-      --ok-border: #6ee7b7;
-      --warn-bg: #fef3c7;
-      --warn-ink: #92400e;
-      --warn-border: #fcd34d;
-      --err-bg: #fef2f2;
-      --err-ink: #991b1b;
-      --err-border: #fecaca;
-      --over-ink: #b91c1c;
-      --shadow: 0 1px 3px rgba(27, 34, 32, 0.08);
+      --bg: #f7f1e1;
+      --surface: #fffdf6;
+      --surface-alt: #f3ead6;
+      --ink: #2e2015;
+      --muted: #6d5c48;
+      --border: #e0d3b8;
+      --accent: #556b2f;          /* serpent olive */
+      --accent-deep: #42551f;
+      --accent-soft: #eef2e0;
+      --on-accent: #fdfbf3;
+      --bronze: #a67c37;
+      --ok-bg: #e6efd8;
+      --ok-ink: #3d5518;
+      --ok-border: #b9cf96;
+      --warn-bg: #f7ecd2;
+      --warn-ink: #7a5510;
+      --warn-border: #e3c98a;
+      --err-bg: #f9e8e2;
+      --err-ink: #8c3220;
+      --err-border: #eec4b6;
+      --shadow: 0 2px 10px rgba(62, 44, 20, 0.10);
+      --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
     }
     :root[data-theme="dark"] {
-      --bg: #171512;
-      --surface: #221f1a;
-      --surface-alt: #2a2620;
-      --ink: #f3efe6;
-      --muted: #c2bbaa;
-      --border: #423b31;
-      --accent: #2563eb;
-      --accent-ink: #93b8ff;
-      --accent-soft: #1e2a45;
-      --on-accent: #ffffff;
-      --ok-bg: #0c2b21;
-      --ok-ink: #6ee7b7;
-      --ok-border: #166534;
-      --warn-bg: #33270e;
-      --warn-ink: #fcd34d;
-      --warn-border: #92400e;
-      --err-bg: #3a1512;
-      --err-ink: #fca5a5;
-      --err-border: #7f1d1d;
-      --over-ink: #f87171;
-      --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      --bg: #1c1610;
+      --surface: #28201a;
+      --surface-alt: #332920;
+      --ink: #f1e7d3;
+      --muted: #c9b896;
+      --border: #4a3b2a;
+      --accent: #8aa653;
+      --accent-deep: #a4c06e;
+      --accent-soft: #2e3a1e;
+      --on-accent: #1c1610;
+      --bronze: #cfa15c;
+      --ok-bg: #2e3a1e;
+      --ok-ink: #b9d98c;
+      --ok-border: #556b2f;
+      --warn-bg: #3d3016;
+      --warn-ink: #ecc97e;
+      --warn-border: #7a5c1e;
+      --err-bg: #3d2018;
+      --err-ink: #f0b39d;
+      --err-border: #7a3a26;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 17px;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.45;
+      line-height: 1.5;
     }
     header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      background: linear-gradient(180deg, var(--surface) 0%, var(--surface-alt) 100%);
+      border-bottom: 3px double var(--bronze);
+      padding: 22px 24px 18px;
+      text-align: center;
     }
-    header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
-    header p { margin: 2px 0 0; font-size: 0.88rem; color: var(--muted); }
-    .header-side { display: grid; gap: 8px; justify-items: end; }
-    .stats { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 0.84rem; }
-    .pill {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 12px;
-      font-weight: 600;
+    .motif { color: var(--bronze); margin-bottom: 6px; }
+    header h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink);
     }
-    .progress-wrap { width: min(340px, 80vw); }
-    .progress-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      overflow: hidden;
+    header .subtitle {
+      margin: 4px 0 0;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 1.05rem;
+      color: var(--muted);
     }
-    .progress-fill {
-      height: 100%;
-      width: 0;
-      background: var(--accent);
-      border-radius: 999px;
-      transition: width 0.3s ease;
+    .header-note { margin: 10px auto 0; max-width: 640px; font-size: 0.98rem; color: var(--muted); }
+    .header-actions {
+      margin-top: 14px;
+      display: flex; gap: 10px; flex-wrap: wrap;
+      justify-content: center; align-items: center;
     }
-    .progress-label { font-size: 0.78rem; color: var(--muted); margin-top: 3px; text-align: right; }
+    .summary-line { font-weight: 700; font-size: 1.02rem; }
+    .summary-sub { color: var(--muted); font-size: 0.95rem; }
+
     .banner {
-      max-width: 1280px;
-      margin: 14px auto 0;
-      padding: 10px 16px;
-      border-radius: 10px;
+      max-width: 1100px;
+      margin: 16px auto 0;
+      padding: 14px 18px;
+      border-radius: 12px;
       background: var(--err-bg);
       color: var(--err-ink);
       border: 1px solid var(--err-border);
       display: none;
-      font-size: 0.88rem;
-      font-weight: 600;
+      font-size: 1rem;
+      text-align: center;
     }
     .layout {
-      max-width: 1280px;
-      margin: 16px auto 32px;
-      padding: 0 20px;
+      max-width: 1100px;
+      margin: 18px auto 40px;
+      padding: 0 16px;
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 400px 1fr;
       gap: 20px;
       align-items: start;
     }
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       box-shadow: var(--shadow);
     }
     .list-panel { overflow: hidden; }
@@ -143,180 +141,199 @@
       gap: 10px;
       background: var(--surface-alt);
     }
-    .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .result-count { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-    input[type="search"], select, input[type="text"], textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font: inherit;
-      background: var(--surface);
-      color: var(--ink);
-    }
-    textarea { min-height: 110px; resize: vertical; }
-    input::placeholder { color: var(--muted); }
-    :focus-visible {
-      outline: 2px solid var(--accent-ink);
-      outline-offset: 2px;
-    }
-    .video-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      max-height: 68vh;
-      overflow-y: auto;
-    }
-    .video-item {
-      padding: 13px 14px;
-      border-bottom: 1px solid var(--border);
-      border-left: 4px solid transparent;
-      cursor: pointer;
-      display: grid;
-      gap: 4px;
-    }
-    .video-item:hover { background: var(--surface-alt); }
-    .video-item.active {
-      background: var(--accent-soft);
-      border-left-color: var(--accent);
-    }
-    .video-title { font-weight: 600; font-size: 0.94rem; overflow-wrap: anywhere; }
-    .video-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      min-height: 44px;
+      padding: 8px 16px;
       border-radius: 999px;
-      border: 1px solid transparent;
-      font-weight: 700;
-      font-size: 0.74rem;
-      white-space: nowrap;
-    }
-    .badge.uploaded { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
-    .badge.backlog { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
-    .list-empty { padding: 22px 16px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
-    .detail {
-      padding: 20px 24px;
-      display: grid;
-      gap: 16px;
-      align-content: start;
-      scroll-margin-top: 16px;
-    }
-    .detail-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 14px;
-    }
-    .detail-top h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
-    .detail-meta { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
-    .links { display: flex; gap: 10px; flex-wrap: wrap; }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px 13px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
       background: var(--surface);
       color: var(--ink);
-      text-decoration: none;
-      font-size: 0.85rem;
-      font-weight: 600;
+      font: inherit; font-size: 0.95rem; font-weight: 600;
       cursor: pointer;
-      font-family: inherit;
     }
-    .btn:hover { background: var(--surface-alt); border-color: var(--muted); }
-    .btn.primary {
+    .chip[aria-pressed="true"] {
       background: var(--accent);
       border-color: var(--accent);
       color: var(--on-accent);
     }
-    .btn.primary:hover { filter: brightness(1.1); background: var(--accent); }
-    .field-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+    .result-count { font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+    input[type="search"], select, input[type="text"], textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+      background: var(--surface);
+      color: var(--ink);
     }
-    label { display: grid; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
-    .title-counter { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
-    .title-counter.over { color: var(--over-ink); }
+    textarea { min-height: 130px; resize: vertical; }
+    input::placeholder { color: var(--muted); }
+    :focus-visible { outline: 3px solid var(--bronze); outline-offset: 2px; }
+
+    .video-list { list-style: none; margin: 0; padding: 0; max-height: 72vh; overflow-y: auto; }
+    .video-item {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      border-left: 5px solid transparent;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      gap: 12px;
+      align-items: center;
+      min-height: 72px;
+    }
+    .video-item:hover { background: var(--surface-alt); }
+    .video-item.active { background: var(--accent-soft); border-left-color: var(--accent); }
+    .thumb {
+      width: 112px; height: 63px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .thumb-placeholder {
+      width: 112px; height: 63px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      display: grid; place-items: center;
+      color: var(--bronze);
+    }
+    .video-title { font-weight: 650; font-size: 1.02rem; overflow-wrap: anywhere; line-height: 1.35; }
+    .video-meta {
+      display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
+      font-size: 0.88rem; color: var(--muted); margin-top: 3px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-weight: 700; font-size: 0.8rem; white-space: nowrap;
+    }
+    .badge.uploaded { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+    .badge.stuck { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
+    .list-empty { padding: 24px 18px; color: var(--muted); display: grid; gap: 12px; justify-items: start; font-size: 1rem; }
+
+    .detail { padding: 22px 24px; display: grid; gap: 16px; align-content: start; scroll-margin-top: 14px; }
+    .detail h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.55rem; line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .detail-meta { color: var(--muted); font-size: 0.98rem; margin-top: 4px; }
+    .player {
+      width: 100%; aspect-ratio: 16 / 9;
+      border: 0; border-radius: 12px;
+      background: #000;
+    }
+    .stuck-note {
+      background: var(--warn-bg); color: var(--warn-ink);
+      border: 1px solid var(--warn-border);
+      border-radius: 12px; padding: 14px 16px; font-size: 1rem;
+    }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 1rem; font-weight: 650;
+      cursor: pointer; font-family: inherit;
+    }
+    .btn:hover { background: var(--surface-alt); border-color: var(--bronze); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn.primary:hover { background: var(--accent-deep); }
+    .btn.small { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
+    label { display: grid; gap: 6px; font-size: 0.95rem; font-weight: 700; color: var(--muted); }
+    label .hint { font-weight: 400; font-size: 0.9rem; }
+    .title-counter { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    .title-counter.over { color: var(--err-ink); }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .status-msg { font-size: 0.84rem; color: var(--ok-ink); font-weight: 600; }
+    .status-msg { font-size: 0.95rem; color: var(--ok-ink); font-weight: 650; }
     .muted-note { color: var(--muted); margin: 0; }
+    .samuel-zone {
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+      display: grid; gap: 10px;
+    }
+    .samuel-toggle {
+      justify-self: start;
+      background: none; border: none; padding: 6px 2px;
+      font: inherit; font-size: 0.9rem; color: var(--muted);
+      cursor: pointer; text-decoration: underline;
+      min-height: 40px;
+    }
+    .back-btn { display: none; }
 
     @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; padding: 0 12px; }
-      header { padding: 14px 16px; }
-      .header-side { justify-items: start; }
-      .progress-label { text-align: left; }
-      .list-panel { overflow: visible; }
-      .controls {
-        position: sticky;
-        top: 0;
-        z-index: 10;
-        border-radius: 12px 12px 0 0;
-      }
-      .video-list { max-height: 52vh; }
-      .detail { padding: 16px; }
-      /* 16px inputs stop iOS Safari auto-zoom; 44px targets for thumbs */
-      input[type="search"], select, input[type="text"], textarea { font-size: 16px; min-height: 44px; }
-      .btn { min-height: 44px; padding: 10px 14px; }
-      .video-item { padding: 15px 14px; }
+      .layout { grid-template-columns: 1fr; padding: 0 10px; }
+      header { padding: 18px 14px 14px; }
+      header h1 { font-size: 1.55rem; }
+      .controls { position: sticky; top: 0; z-index: 10; border-radius: 14px 14px 0 0; }
+      .video-list { max-height: 56vh; }
+      .detail { padding: 18px 16px; }
+      .back-btn { display: inline-flex; }
+      /* 16px inputs stop iOS Safari auto-zoom */
+      input[type="search"], select, input[type="text"], textarea { font-size: 16px; min-height: 48px; }
+      .video-item { grid-template-columns: 96px 1fr; }
+      .thumb, .thumb-placeholder { width: 96px; height: 54px; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div>
-      <h1>Scripture &amp; Discipleship with Dr. Phil Heath</h1>
-      <p>Shared archive &amp; metadata studio &middot; Synced with <code>state.json</code></p>
+    <div class="motif" aria-hidden="true">
+      <!-- Wooden cross with serpent, after the book cover -->
+      <svg width="34" height="44" viewBox="0 0 34 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+        <path d="M17 3 V41" />
+        <path d="M6 13 H28" />
+        <path d="M9 36 C 20 32, 12 26, 22 21 C 28 18, 24 12, 17 13" stroke-width="2.4" />
+      </svg>
     </div>
-    <div class="header-side">
-      <div class="stats" id="studio-stats">
-        <button class="btn" id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
-        <button class="btn" id="download-state-btn" type="button">Download state.json</button>
-      </div>
-      <div class="progress-wrap" id="upload-progress" hidden>
-        <div class="progress-track" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
-          <div class="progress-fill" id="progress-fill"></div>
-        </div>
-        <div class="progress-label" id="progress-label"></div>
-      </div>
+    <h1>Scripture &amp; Discipleship</h1>
+    <p class="subtitle">with Dr. Phil Heath</p>
+    <p class="header-note">
+      Your teachings, copied from Facebook to YouTube. New ones are added every night.
+      Looking around here is safe — nothing on this page can break anything.
+    </p>
+    <div class="header-actions">
+      <span class="summary-line" id="summary-line">Loading your teachings…</span>
     </div>
+    <div class="header-actions">
+      <button class="btn primary" id="send-changes-btn" type="button" hidden>Send my changes to Samuel</button>
+      <button class="btn small" id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
+    </div>
+    <p class="summary-sub" id="summary-sub"></p>
   </header>
 
   <div class="banner" id="error-banner" role="alert"></div>
 
   <main class="layout">
-    <section class="panel list-panel">
+    <section class="panel list-panel" aria-label="Your teachings">
       <div class="controls">
-        <input id="search-input" type="search" placeholder="Search title, ID, or notes..." aria-label="Search videos" />
-        <div class="controls-row">
-          <select id="status-filter" aria-label="Filter by status">
-            <option value="all">All videos</option>
-            <option value="Backlog">Backlog</option>
-            <option value="Uploaded">Uploaded</option>
-          </select>
-          <select id="sort-select" aria-label="Sort videos">
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="title">Title A–Z</option>
-          </select>
+        <input id="search-input" type="search" placeholder="Search your teachings…" aria-label="Search your teachings" />
+        <div class="chips" role="group" aria-label="Show">
+          <button class="chip" type="button" data-filter="all" aria-pressed="true">All teachings</button>
+          <button class="chip" type="button" data-filter="Uploaded" aria-pressed="false">On YouTube</button>
+          <button class="chip" type="button" data-filter="Stuck" aria-pressed="false">Couldn't copy</button>
         </div>
+        <select id="sort-select" aria-label="Order">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="title">Title A–Z</option>
+        </select>
         <div class="result-count" id="result-count" aria-live="polite"></div>
       </div>
-      <ul id="repo-video-list" class="video-list" role="listbox" aria-label="Videos">
-        <li class="list-empty">Loading state.json…</li>
+      <ul id="repo-video-list" class="video-list" aria-label="Teachings">
+        <li class="list-empty">Loading your teachings…</li>
       </ul>
     </section>
 
@@ -325,22 +342,18 @@
     </section>
   </main>
 
-  <datalist id="playlist-presets">
-    <option value="Scripture &amp; Discipleship"></option>
-    <option value="Treasure and Genius in Genesis"></option>
-    <option value="Leadership &amp; Culture"></option>
-    <option value="Spiritual Warfare &amp; Discernment"></option>
-  </datalist>
-
   <script>
     "use strict";
     var BOOK_FOOTER = "\n\nTreasure and Genius in Genesis \u2014 https://a.co/d/j6uewR5";
     var BOOK_URL = "https://a.co/d/j6uewR5";
     var TITLE_LIMIT = 100;
+    var SAMUEL_EMAIL = "landriesamuel@gmail.com";
+    var DRAFT_KEY = "studio-drafts-v1";
 
     window.videos = window.videos || [];
     var selectedId = null;
     var loaded = false;
+    var statusFilter = "all";
 
     /* ---------- theme ---------- */
     function currentTheme() {
@@ -360,7 +373,6 @@
     document.getElementById("theme-toggle").addEventListener("click", function () {
       applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
     });
-    // Follow the OS while the user hasn't made an explicit choice.
     if (window.matchMedia) {
       var mq = window.matchMedia("(prefers-color-scheme: dark)");
       var onSystemChange = function (e) {
@@ -375,26 +387,21 @@
     applyTheme(currentTheme(), false);
 
     /* ---------- helpers ---------- */
-    function showError(msg) {
+    function showError(html) {
       var el = document.getElementById("error-banner");
       if (!el) return;
-      el.textContent = msg;
+      el.innerHTML = html;
       el.style.display = "block";
     }
-
     function escapeHtml(str) {
       return String(str == null ? "" : str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/'/g, "&#39;");
-    }
+    function escapeAttr(str) { return escapeHtml(str).replace(/'/g, "&#39;"); }
 
     function cleanStudioTitle(raw, id) {
-      if (!raw) return id ? "Facebook Video [" + id + "]" : "Archived Teaching";
+      if (!raw) return "Archived Teaching";
       var s = String(raw).trim();
       s = s.replace(/\s*\[[^\]]+\]\s*$/, "").trim();
       s = s.replace(/^\d{8}\s*(?:\|?\s*[-–—]+\s*|\s+)/, "").trim();
@@ -405,7 +412,7 @@
       s = s.replace(/\s*[|｜]\s*(?:dr\.?\s*)?p(?:h(?:i(?:l(?:i(?:p)?)?)?)?)?(?:\s+h(?:e(?:a(?:t(?:h)?)?)?)?)?\s*$/i, "").trim();
       s = s.replace(/^[|·•\-–—]+\s*|\s*[|·•\-–—]+$/g, "").trim();
       s = s.replace(/：/g, ":").replace(/＂/g, '"').replace(/\s{2,}/g, " ").trim();
-      return s || (id ? "Facebook Video [" + id + "]" : String(raw).trim());
+      return s || String(raw).trim();
     }
 
     function formatDuration(sec) {
@@ -419,11 +426,60 @@
       return (h ? h + ":" : "") + mm + ":" + String(s).padStart(2, "0");
     }
 
+    var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    function friendlyDate(iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+      if (!m) return "";
+      return MONTHS[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + m[1];
+    }
+
+    /* ---------- drafts, saved on this device ---------- */
+    function loadDrafts() {
+      try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; }
+      catch (e) { return {}; }
+    }
+    function saveDrafts(drafts) {
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts)); } catch (e) {}
+    }
+    var drafts = loadDrafts();
+
+    function changedVideos() {
+      return (window.videos || []).filter(function (v) {
+        var d = drafts[v.id];
+        return d && (d.title !== v.title || d.description !== v.description);
+      });
+    }
+    function refreshSendButton() {
+      var btn = document.getElementById("send-changes-btn");
+      var n = changedVideos().length;
+      btn.hidden = n === 0;
+      btn.textContent = "Send my changes to Samuel (" + n + ")";
+    }
+    document.getElementById("send-changes-btn").addEventListener("click", function () {
+      var lines = ["Hi Samuel,", "", "Here are the changes I'd like on YouTube:", ""];
+      changedVideos().forEach(function (v, i) {
+        var d = drafts[v.id];
+        lines.push((i + 1) + ". " + v.title + " (" + friendlyDate(v.date) + ")");
+        if (d.title !== v.title) lines.push("   New title: " + d.title);
+        if (d.description !== v.description) {
+          lines.push("   New description:");
+          lines.push("   " + d.description.replace(/\n/g, "\n   "));
+        }
+        lines.push("");
+      });
+      lines.push("Thanks,", "Phil");
+      var href = "mailto:" + SAMUEL_EMAIL +
+        "?subject=" + encodeURIComponent("YouTube changes from Phil") +
+        "&body=" + encodeURIComponent(lines.join("\n"));
+      window.location.href = href;
+    });
+
     /* ---------- data ---------- */
     function mapStateEntry(id, item) {
       item = item || {};
       var uploaded = !!(item.youtube_id && item.youtube_id !== "local_backlog");
-      // Prefer the original Facebook upload date over sync timestamps.
+      var stuck = !uploaded; // dead-lettered or otherwise not copied
       var date = String(
         item.upload_date || item.date || item.published_at ||
         item.recorded_date || item.uploaded_at || ""
@@ -431,87 +487,81 @@
       return {
         id: id,
         raw: item,
-        title: item.title || "Facebook Video [" + id + "]",
-        date: date || "—",
+        title: item.title || "Archived Teaching",
+        date: date,
         duration: formatDuration(item.duration_sec),
         fbUrl: "https://www.facebook.com/watch/?v=" + id,
         ytUrl: uploaded ? "https://www.youtube.com/watch?v=" + item.youtube_id : "",
-        status: uploaded ? "Uploaded" : "Backlog",
-        playlist: item.playlist || "Scripture & Discipleship",
-        notes: item.notes || (item.youtube_id === "local_backlog"
-          ? "Queued in local backlog (C:\\Users\\sland\\Downloads\\PhilsLives)"
-          : "YouTube ID: " + item.youtube_id),
+        ytId: uploaded ? item.youtube_id : "",
+        thumb: uploaded ? "https://i.ytimg.com/vi/" + item.youtube_id + "/mqdefault.jpg" : "",
+        status: uploaded ? "Uploaded" : "Stuck",
+        stuck: stuck,
         description: item.description ||
           "Archived teaching from Dr. Phil Heath (" + (item.title || id) + ").",
-        draft: null,      // unsaved edits, kept while switching videos
-        extraDirty: false // playlist/notes edited (not native state.json fields)
+        lastSynced: String(item.last_synced || "").slice(0, 10)
       };
     }
 
     function getFilteredVideos() {
       var q = (document.getElementById("search-input").value || "").trim().toLowerCase();
-      var status = document.getElementById("status-filter").value || "all";
       var sort = document.getElementById("sort-select").value || "newest";
       var items = (window.videos || []).filter(function (v) {
-        var matchesStatus = status === "all" || v.status === status;
-        var hay = (v.title + " " + v.id + " " + v.notes + " " + v.description).toLowerCase();
+        var matchesStatus = statusFilter === "all" || v.status === statusFilter;
+        var hay = (v.title + " " + v.description).toLowerCase();
         return matchesStatus && (!q || hay.indexOf(q) !== -1);
       });
       items.sort(function (a, b) {
         if (sort === "title") return a.title.localeCompare(b.title);
         if (sort === "oldest") return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
-        return a.date > b.date ? -1 : a.date < b.date ? 1 : 0; // newest
+        return a.date > b.date ? -1 : a.date < b.date ? 1 : 0;
       });
       return items;
     }
-
     function selectedVideo() {
       return (window.videos || []).find(function (v) { return v.id === selectedId; }) || null;
     }
+    function fieldValue(v, key) {
+      var d = drafts[v.id];
+      return d && d[key] != null ? d[key] : v[key];
+    }
 
     /* ---------- rendering ---------- */
-    function renderStats() {
+    function renderSummary() {
       var all = window.videos || [];
       var uploaded = all.filter(function (v) { return v.status === "Uploaded"; }).length;
-      var backlog = all.length - uploaded;
-      var statsEl = document.getElementById("studio-stats");
-      // Keep the theme/download buttons; replace only the pills before them.
-      statsEl.querySelectorAll(".pill").forEach(function (p) { p.remove(); });
-      var html =
-        '<span class="pill">Total: ' + all.length + "</span>" +
-        '<span class="pill">Uploaded: ' + uploaded + "</span>" +
-        '<span class="pill">Backlog: ' + backlog + "</span>";
-      statsEl.insertAdjacentHTML("afterbegin", html);
-
-      var wrap = document.getElementById("upload-progress");
-      if (all.length) {
-        var pct = Math.round((uploaded / all.length) * 100);
-        wrap.hidden = false;
-        document.getElementById("progress-fill").style.width = pct + "%";
-        document.getElementById("progress-track").setAttribute("aria-valuenow", String(pct));
-        document.getElementById("progress-label").textContent =
-          uploaded + " of " + all.length + " uploaded (" + pct + "%)";
-      } else {
-        wrap.hidden = true;
+      var stuck = all.length - uploaded;
+      document.getElementById("summary-line").textContent =
+        uploaded + " teachings on YouTube";
+      var bits = ["Not public yet — Samuel will open them when everything is ready."];
+      if (stuck) {
+        bits.push(stuck + " older " + (stuck === 1 ? "one" : "ones") +
+          " Facebook wouldn't release — Samuel has " + (stuck === 1 ? "it" : "them") + " saved.");
       }
+      var latest = all.map(function (v) { return v.lastSynced; }).sort().pop();
+      if (latest) bits.push("List updated " + friendlyDate(latest) + ".");
+      document.getElementById("summary-sub").textContent = bits.join(" ");
     }
+
+    var CROSS_SVG =
+      '<svg width="22" height="30" viewBox="0 0 34 44" fill="none" stroke="currentColor" ' +
+      'stroke-width="3" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M17 3 V41"/><path d="M6 13 H28"/></svg>';
 
     function renderList() {
       var list = document.getElementById("repo-video-list");
       var countEl = document.getElementById("result-count");
       if (!loaded) return;
       var items = getFilteredVideos();
-      countEl.textContent = "Showing " + items.length + " of " + (window.videos || []).length + " videos";
+      countEl.textContent = "Showing " + items.length + " of " +
+        (window.videos || []).length + " teachings";
 
       if (!items.length) {
         list.innerHTML =
-          '<li class="list-empty"><span>No matching videos.</span>' +
-          '<button class="btn" id="clear-search-btn" type="button">Clear search &amp; filters</button></li>';
+          '<li class="list-empty"><span>No teachings match that search.</span>' +
+          '<button class="btn" id="clear-search-btn" type="button">Show everything</button></li>';
         document.getElementById("clear-search-btn").addEventListener("click", function () {
           document.getElementById("search-input").value = "";
-          document.getElementById("status-filter").value = "all";
-          renderList();
-          renderDetail();
+          setFilter("all");
         });
         return;
       }
@@ -519,16 +569,22 @@
         selectedId = items[0].id;
       }
       list.innerHTML = items.map(function (v) {
-        var badgeClass = v.status === "Uploaded" ? "uploaded" : "backlog";
-        var meta = "ID: " + escapeHtml(v.id) + " &middot; " + escapeHtml(v.date) +
-          (v.duration ? " &middot; " + escapeHtml(v.duration) : "");
+        var badge = v.status === "Uploaded"
+          ? '<span class="badge uploaded">On YouTube</span>'
+          : '<span class="badge stuck">Couldn\'t copy</span>';
+        var thumb = v.thumb
+          ? '<img class="thumb" src="' + escapeAttr(v.thumb) + '" alt="" loading="lazy" />'
+          : '<span class="thumb-placeholder">' + CROSS_SVG + "</span>";
+        var meta = [friendlyDate(v.date), v.duration].filter(Boolean).join(" · ");
         return (
           '<li class="video-item' + (v.id === selectedId ? " active" : "") + '"' +
-          ' data-id="' + escapeAttr(v.id) + '" tabindex="0" role="option"' +
-          ' aria-selected="' + (v.id === selectedId ? "true" : "false") + '">' +
-            '<div class="video-title">' + escapeHtml(v.title) + "</div>" +
-            '<div class="video-meta"><span>' + meta + "</span>" +
-            '<span class="badge ' + badgeClass + '">' + escapeHtml(v.status) + "</span></div>" +
+          ' data-id="' + escapeAttr(v.id) + '" tabindex="0" role="button"' +
+          ' aria-label="' + escapeAttr(v.title) + '">' +
+            thumb +
+            "<div>" +
+              '<div class="video-title">' + escapeHtml(v.title) + "</div>" +
+              '<div class="video-meta"><span>' + escapeHtml(meta) + "</span>" + badge + "</div>" +
+            "</div>" +
           "</li>"
         );
       }).join("");
@@ -546,153 +602,172 @@
       });
     }
 
-    function fieldValue(v, key) {
-      return v.draft && v.draft[key] != null ? v.draft[key] : v[key];
-    }
-
     function renderDetail() {
       var panel = document.getElementById("detail-panel");
       if (!loaded) return;
       var v = selectedVideo();
       if (!v) {
-        panel.innerHTML = '<p class="muted-note">No video selected.</p>';
+        panel.innerHTML = '<p class="muted-note">Tap a teaching on the list to see it here.</p>';
         return;
       }
-      var ytLink = v.ytUrl
-        ? '<a class="btn" href="' + escapeAttr(v.ytUrl) + '" target="_blank" rel="noopener">Open on YouTube</a>'
-        : "";
+      var player = v.ytId
+        ? '<iframe class="player" src="https://www.youtube-nocookie.com/embed/' +
+            escapeAttr(v.ytId) + '" title="Watch: ' + escapeAttr(v.title) + '"' +
+            ' allow="accelerometer; autoplay; encrypted-media; picture-in-picture"' +
+            ' allowfullscreen loading="lazy"></iframe>'
+        : '<div class="stuck-note">Facebook wouldn\'t release this one, so it isn\'t on ' +
+            'YouTube yet. Samuel has it saved — there\'s nothing for you to do.</div>';
 
       panel.innerHTML =
-        '<div class="detail-top">' +
-          "<div>" +
-            "<h2>" + escapeHtml(v.title) + "</h2>" +
-            '<div class="detail-meta">Facebook ID: <code>' + escapeHtml(v.id) + "</code>" +
-            " &middot; Status: <strong>" + escapeHtml(v.status) + "</strong>" +
-            " &middot; Date: " + escapeHtml(v.date) +
-            (v.duration ? " &middot; Duration: " + escapeHtml(v.duration) : "") +
-            "</div>" +
-          "</div>" +
-          '<div class="links">' +
-            '<a class="btn" href="' + escapeAttr(v.fbUrl) + '" target="_blank" rel="noopener">Facebook Video</a>' +
-            ytLink +
+        '<button class="btn back-btn" id="back-btn" type="button">&uarr; Back to the list</button>' +
+        "<div>" +
+          "<h2>" + escapeHtml(v.title) + "</h2>" +
+          '<div class="detail-meta">' +
+            escapeHtml([friendlyDate(v.date), v.duration].filter(Boolean).join(" · ")) +
+            (v.status === "Uploaded" ? " · On YouTube (not public yet)" : " · Couldn't copy from Facebook") +
           "</div>" +
         "</div>" +
-
-        '<div class="field-grid">' +
-          "<label>YouTube Title" +
-            '<input id="edit-title" type="text" value="' + escapeAttr(fieldValue(v, "title")) + '" />' +
-            '<span class="title-counter" id="yt-title-counter"></span>' +
-          "</label>" +
-          "<label>Playlist" +
-            '<input id="edit-playlist" list="playlist-presets" type="text" value="' +
-              escapeAttr(fieldValue(v, "playlist")) + '" />' +
-          "</label>" +
+        player +
+        '<div class="links">' +
+          '<a class="btn" href="' + escapeAttr(v.fbUrl) + '" target="_blank" rel="noopener">See the original on Facebook</a>' +
+          (v.ytUrl
+            ? '<a class="btn" href="' + escapeAttr(v.ytUrl) + '" target="_blank" rel="noopener">Open on YouTube</a>'
+            : "") +
         "</div>" +
 
-        "<label>YouTube Description" +
+        "<label>Title on YouTube" +
+          '<span class="hint">Type a fix and it saves on this device. ' +
+          'Then tap &ldquo;Send my changes to Samuel&rdquo; at the top.</span>' +
+          '<input id="edit-title" type="text" value="' + escapeAttr(fieldValue(v, "title")) + '" />' +
+          '<span class="title-counter" id="yt-title-counter"></span>' +
+        "</label>" +
+
+        "<label>Description on YouTube" +
           '<textarea id="edit-desc">' + escapeHtml(fieldValue(v, "description")) + "</textarea>" +
         "</label>" +
 
-        "<label>Queue / Sync Notes" +
-          '<input id="edit-notes" type="text" value="' + escapeAttr(fieldValue(v, "notes")) + '" />' +
-        "</label>" +
-
         '<div class="actions">' +
-          '<button class="btn primary" id="save-draft-btn" type="button">Apply Draft in Browser</button>' +
-          '<button class="btn" id="clean-title-btn" type="button">Clean Title</button>' +
-          '<button class="btn" id="btn-add-book-footer" type="button">+ Book Footer</button>' +
-          '<button class="btn" id="copy-json-btn" type="button">Copy Video Metadata JSON</button>' +
+          '<button class="btn" id="clean-title-btn" type="button">Tidy the title</button>' +
+          '<button class="btn" id="btn-add-book-footer" type="button">Add book link</button>' +
           '<span class="status-msg" id="draft-status" aria-live="polite"></span>' +
+        "</div>" +
+
+        '<div class="samuel-zone">' +
+          '<button class="samuel-toggle" id="samuel-toggle" type="button" aria-expanded="false">For Samuel</button>' +
+          '<div id="samuel-tools" hidden>' +
+            '<div class="actions">' +
+              '<button class="btn small" id="download-state-btn" type="button">Download state.json</button>' +
+              '<button class="btn small" id="copy-json-btn" type="button">Copy video JSON</button>' +
+              '<span class="status-msg" id="samuel-status" aria-live="polite"></span>' +
+            "</div>" +
+          "</div>" +
         "</div>";
 
       var titleInput = document.getElementById("edit-title");
+      var descEl = document.getElementById("edit-desc");
       var counter = document.getElementById("yt-title-counter");
       function refreshCounter() {
         var n = titleInput.value.length;
         counter.textContent = n + " / " + TITLE_LIMIT + " characters" +
-          (n > TITLE_LIMIT ? " — over YouTube's limit" : "");
+          (n > TITLE_LIMIT ? " — too long for YouTube, Samuel will shorten it" : "");
         counter.classList.toggle("over", n > TITLE_LIMIT);
       }
       refreshCounter();
-
-      // Keep unsaved edits while switching videos / re-rendering.
-      ["edit-title", "edit-playlist", "edit-desc", "edit-notes"].forEach(function (id) {
-        document.getElementById(id).addEventListener("input", function () {
-          v.draft = {
-            title: titleInput.value,
-            playlist: document.getElementById("edit-playlist").value,
-            description: document.getElementById("edit-desc").value,
-            notes: document.getElementById("edit-notes").value
-          };
-          if (id === "edit-title") refreshCounter();
-        });
-      });
 
       function setStatus(msg) {
         var el = document.getElementById("draft-status");
         if (el) el.textContent = msg;
       }
+      function persistDraft() {
+        drafts[v.id] = { title: titleInput.value, description: descEl.value };
+        saveDrafts(drafts);
+        refreshSendButton();
+        setStatus("Saved on this device ✓");
+      }
+      titleInput.addEventListener("input", function () { refreshCounter(); persistDraft(); });
+      descEl.addEventListener("input", persistDraft);
+      if (drafts[v.id] && (drafts[v.id].title !== v.title || drafts[v.id].description !== v.description)) {
+        setStatus("You have changes saved on this device — send them to Samuel when ready.");
+      }
 
-      document.getElementById("save-draft-btn").addEventListener("click", function () {
-        var newPlaylist = document.getElementById("edit-playlist").value.trim();
-        var newNotes = document.getElementById("edit-notes").value;
-        if (newPlaylist !== v.playlist || newNotes !== v.notes) v.extraDirty = true;
-        v.title = titleInput.value.trim() || v.title;
-        v.playlist = newPlaylist;
-        v.description = document.getElementById("edit-desc").value;
-        v.notes = newNotes;
-        v.draft = null;
-        renderStats();
-        renderList();
-        renderDetail();
-        setStatus("Updated in current browser session.");
+      document.getElementById("back-btn").addEventListener("click", function () {
+        document.querySelector(".list-panel").scrollIntoView({ behavior: "smooth", block: "start" });
       });
 
       document.getElementById("clean-title-btn").addEventListener("click", function () {
-        titleInput.value = cleanStudioTitle(titleInput.value, v.id);
-        titleInput.dispatchEvent(new Event("input", { bubbles: true }));
-        setStatus("Title cleaned — Apply Draft to keep it.");
+        var cleaned = cleanStudioTitle(titleInput.value, v.id);
+        if (cleaned === titleInput.value) {
+          setStatus("The title already looks tidy.");
+          return;
+        }
+        if (!window.confirm("Change the title to:\n\n" + cleaned)) return;
+        titleInput.value = cleaned;
+        refreshCounter();
+        persistDraft();
       });
 
       document.getElementById("btn-add-book-footer").addEventListener("click", function () {
-        var descEl = document.getElementById("edit-desc");
         if (descEl.value.indexOf(BOOK_URL) !== -1) {
-          setStatus("Book footer is already in the description.");
+          setStatus("The book link is already in the description.");
           return;
         }
         descEl.value = descEl.value.replace(/\s+$/, "") + BOOK_FOOTER;
-        descEl.dispatchEvent(new Event("input", { bubbles: true }));
-        setStatus("Book footer added — Apply Draft to keep it.");
+        persistDraft();
       });
 
+      var toggle = document.getElementById("samuel-toggle");
+      toggle.addEventListener("click", function () {
+        var tools = document.getElementById("samuel-tools");
+        var open = tools.hidden;
+        tools.hidden = !open;
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.getElementById("download-state-btn").addEventListener("click", function () {
+        var videos = {};
+        (window.videos || []).forEach(function (item) {
+          var entry = Object.assign({}, item.raw);
+          entry.title = fieldValue(item, "title");
+          entry.description = fieldValue(item, "description");
+          videos[item.id] = entry;
+        });
+        var blob = new Blob([JSON.stringify({ videos: videos }, null, 2)],
+          { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "state.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      });
       document.getElementById("copy-json-btn").addEventListener("click", function () {
         var payload = JSON.stringify({
           id: v.id,
           title: fieldValue(v, "title"),
-          playlist: fieldValue(v, "playlist"),
-          status: v.status,
+          status: v.raw.status || v.status,
           fbUrl: v.fbUrl,
           ytUrl: v.ytUrl,
-          description: fieldValue(v, "description"),
-          notes: fieldValue(v, "notes")
+          description: fieldValue(v, "description")
         }, null, 2);
+        var el = document.getElementById("samuel-status");
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(payload).then(
-            function () { setStatus("Copied metadata JSON to clipboard."); },
-            function () { setStatus("Clipboard unavailable in this browser context."); }
+            function () { el.textContent = "Copied."; },
+            function () { el.textContent = "Clipboard unavailable."; }
           );
         } else {
-          setStatus("Clipboard unavailable in this browser context.");
+          el.textContent = "Clipboard unavailable.";
         }
       });
     }
 
     function renderAll() {
-      renderStats();
+      renderSummary();
       renderList();
       renderDetail();
+      refreshSendButton();
     }
-
     function selectVideo(id, scrollDetail) {
       selectedId = id;
       renderList();
@@ -702,45 +777,22 @@
       }
     }
 
-    /* ---------- export ---------- */
-    function buildExportState() {
-      var videos = {};
-      (window.videos || []).forEach(function (v) {
-        // Start from the original entry so pipeline fields
-        // (youtube_id, upload_date, last_synced, duration_sec, ...) survive.
-        var entry = Object.assign({}, v.raw);
-        entry.title = v.title;
-        entry.description = v.description;
-        // playlist/notes aren't native state.json fields; only write them
-        // back if the user actually edited them this session.
-        if (v.extraDirty) {
-          entry.playlist = v.playlist;
-          entry.notes = v.notes;
-        }
-        videos[v.id] = entry;
+    /* ---------- controls ---------- */
+    function setFilter(value) {
+      statusFilter = value;
+      document.querySelectorAll(".chip[data-filter]").forEach(function (chip) {
+        chip.setAttribute("aria-pressed",
+          chip.getAttribute("data-filter") === value ? "true" : "false");
       });
-      return { videos: videos };
-    }
-
-    document.getElementById("download-state-btn").addEventListener("click", function () {
-      var text = JSON.stringify(buildExportState(), null, 2);
-      var blob = new Blob([text], { type: "application/json" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = "state.json";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    });
-
-    /* ---------- controls & keyboard ---------- */
-    document.getElementById("search-input").addEventListener("input", function () {
       renderList();
       renderDetail();
+    }
+    document.querySelectorAll(".chip[data-filter]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        setFilter(chip.getAttribute("data-filter"));
+      });
     });
-    document.getElementById("status-filter").addEventListener("change", function () {
+    document.getElementById("search-input").addEventListener("input", function () {
       renderList();
       renderDetail();
     });
@@ -749,51 +801,32 @@
       renderDetail();
     });
 
-    document.addEventListener("keydown", function (e) {
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      var t = e.target;
-      var tag = t && t.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
-      var items = getFilteredVideos();
-      if (!items.length) return;
-      var idx = items.findIndex(function (v) { return v.id === selectedId; });
-      var next = e.key === "ArrowDown"
-        ? Math.min(idx + 1, items.length - 1)
-        : Math.max(idx - 1, 0);
-      if (next === idx) return;
-      e.preventDefault();
-      selectVideo(items[next].id, false);
-      var el = document.querySelector('.video-item[data-id="' + items[next].id + '"]');
-      if (el) el.scrollIntoView({ block: "nearest" });
-    });
-
     /* ---------- load ---------- */
     async function loadRepoStateIfAvailable() {
       try {
         var res = await fetch("./state.json", { cache: "no-store" });
-        if (!res.ok) {
-          loaded = true;
-          showError("Could not load state.json (HTTP " + res.status + ").");
-          renderAll();
-          return;
-        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
         var data = await res.json();
         var entries = Object.entries(data.videos || {});
         loaded = true;
         if (!entries.length) {
-          showError("state.json loaded, but no videos entries were found.");
+          showError("The list of teachings came up empty. " +
+            "If that doesn't look right, let Samuel know.");
           renderAll();
           return;
         }
         window.videos = entries.map(function (pair) { return mapStateEntry(pair[0], pair[1]); });
-        // Default selection follows the default sort (newest first).
         var sorted = getFilteredVideos();
         selectedId = sorted.length ? sorted[0].id : window.videos[0].id;
         renderAll();
       } catch (err) {
         loaded = true;
-        showError("Error loading state.json: " + (err && err.message ? err.message : err));
-        renderAll();
+        showError("The list of teachings didn't load. Check your internet, then " +
+          '<button class="btn small" type="button" onclick="location.reload()">tap to try again</button>' +
+          "<br />If it still won't work, let Samuel know.");
+        document.getElementById("summary-line").textContent = "Couldn't load your teachings";
+        renderList();
+        renderDetail();
       }
     }
     loadRepoStateIfAvailable();
