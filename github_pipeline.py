@@ -13,6 +13,8 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 from playwright.sync_api import sync_playwright
 
+from manual_adoption import adopt_manual_uploads, fetch_channel_uploads, polish_adopted
+
 MAX_UPLOADS_PER_RUN = int(os.environ.get("MAX_UPLOADS_PER_RUN", "5"))
 # Uploads stay unlisted until reviewed in Metadata Studio, regardless of
 # the workflow env (which still says public).
@@ -335,6 +337,43 @@ def main():
     else:
         state = {"videos": {}}
 
+    known = state.setdefault("videos", {})
+
+    # Phil uploads in the GUI itself (Dec 21, 2026 decision);
+    # adopt anything on the channel that state doesn't know yet, matching
+    # dead-lettered "Couldn't copy" records by title. Runs before the
+    # Facebook discovery/queue so a scrape failure or empty queue can
+    # never block adoption, and an adopted record is never re-uploaded. Privacy is never changed.
+    # DRY_RUN=1: report adoption only, write nothing anywhere.
+    dry_run = os.environ.get("DRY_RUN") == "1"
+    youtube = creds = None
+    if os.environ.get("ADOPT_MANUAL_UPLOADS", "1") == "1" or dry_run:
+        youtube, creds = get_youtube_service(token_json_str)
+        channel_videos = fetch_channel_uploads(youtube)
+        report = adopt_manual_uploads(state, channel_videos, dry_run=dry_run)
+        for m in report["matched"]:
+            print(f"{'Would adopt' if dry_run else 'Adopted'} GUI upload "
+                  f"{m['youtube_id']} as Couldn't-copy record {m['key']}: {m['title']}")
+        for a in report["adopted"]:
+            print(f"{'Would adopt' if dry_run else 'Adopted'} GUI upload "
+                  f"{a['youtube_id']} as new record {a['key']}: {a['title']}")
+        for amb in report["ambiguous"]:
+            print(f"WARNING: GUI upload {amb['youtube_id']} "
+                  f"({amb['title']!r}) matches several Couldn't-copy records "
+                  f"{amb['candidates']}; left unadopted - add its date to the "
+                  "YouTube title/description or resolve in state.json.")
+        if report["matched"] or report["adopted"]:
+            for line in polish_adopted(youtube, state, report, dry_run=dry_run):
+                print(line)
+            if not dry_run:
+                STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        else:
+            print("No GUI uploads to adopt.")
+        if dry_run:
+            print("DRY_RUN=1: no state or YouTube writes made; stopping.")
+            return
+
+
     # SKIP_DISCOVERY=1: re-upload/backlog-only runs (e.g. local batch with
     # no Facebook cookies) skip the profile scrape entirely.
     if os.environ.get("SKIP_DISCOVERY") == "1":
@@ -401,7 +440,8 @@ def main():
         f"Backlog: {len(backlog_items)} video(s); new: {len(new_items)}. "
         f"Processing up to {MAX_UPLOADS_PER_RUN}..."
     )
-    youtube, creds = get_youtube_service(token_json_str)
+    if youtube is None:
+        youtube, creds = get_youtube_service(token_json_str)
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)

@@ -273,6 +273,52 @@
     }
     .back-btn { display: none; }
 
+    .add-panel {
+      max-width: 1100px;
+      margin: 18px auto 0;
+      padding: 20px 24px;
+    }
+    .add-panel h2 {
+      margin: 0 0 6px;
+      font-family: var(--serif);
+      font-size: 1.45rem;
+    }
+    .add-steps { margin: 10px 0; padding-left: 1.4em; display: grid; gap: 8px; }
+    .add-steps li::marker { font-weight: 700; color: var(--accent-deep); }
+    .unlisted-callout {
+      background: var(--warn-bg); color: var(--warn-ink);
+      border: 1px solid var(--warn-border);
+      border-radius: 12px; padding: 12px 16px; font-weight: 650;
+    }
+    .copy-title-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+    .copy-title-item {
+      display: flex; gap: 12px; align-items: center; justify-content: space-between;
+      flex-wrap: wrap;
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 14px; background: var(--surface-alt);
+    }
+    .copy-title-text { font-weight: 650; overflow-wrap: anywhere; }
+    .copy-title-date { color: var(--muted); font-size: 0.9rem; }
+    .drop-zone {
+      border: 2.5px dashed var(--bronze); border-radius: 14px;
+      padding: 26px 18px; text-align: center; background: var(--surface-alt);
+      display: grid; gap: 10px; justify-items: center;
+    }
+    .drop-zone.dragging { border-color: var(--accent); background: var(--accent-soft); }
+    .drop-zone p { margin: 0; font-size: 1.05rem; }
+    .upload-queue { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+    .upload-item {
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; background: var(--surface); display: grid; gap: 10px;
+    }
+    .upload-file { font-weight: 650; overflow-wrap: anywhere; }
+    .upload-grid { display: grid; grid-template-columns: 1fr 190px; gap: 10px; }
+    .upload-progress { width: 100%; height: 18px; accent-color: var(--accent); }
+    .upload-state { font-size: 0.95rem; color: var(--muted); font-weight: 650; }
+    .upload-state.ok { color: var(--ok-ink); }
+    .upload-state.err { color: var(--err-ink); }
+    @media (max-width: 900px) { .upload-grid { grid-template-columns: 1fr; } }
+
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; padding: 0 10px; }
       header { padding: 18px 14px 14px; }
@@ -280,6 +326,7 @@
       .controls { position: sticky; top: 0; z-index: 10; border-radius: 14px 14px 0 0; }
       .video-list { max-height: 56vh; }
       .detail { padding: 18px 16px; }
+      .add-panel { margin: 14px 10px 0; padding: 18px 16px; }
       .back-btn { display: inline-flex; }
       /* 16px inputs stop iOS Safari auto-zoom */
       input[type="search"], select, input[type="text"], textarea { font-size: 16px; min-height: 48px; }
@@ -287,6 +334,7 @@
       .thumb, .thumb-placeholder { width: 96px; height: 54px; }
     }
   </style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <header>
@@ -315,6 +363,49 @@
   </header>
 
   <div class="banner" id="error-banner" role="alert"></div>
+
+  <section class="panel add-panel" id="add-teaching" aria-label="Add a teaching">
+    <h2>Add a teaching</h2>
+    <p class="muted-note">
+      Add one teaching or many, straight from your computer or an external
+      hard drive. Everything is set up for you — title, description, book
+      link and date — and every upload goes to YouTube
+      <strong>Unlisted</strong> (not public) so Samuel can check it first.
+      You can't break anything.
+    </p>
+    <ol class="add-steps">
+      <li>Sign in with the ministry account
+        (<strong>scripturediscipleshipministry@gmail.com</strong>).</li>
+      <li>Pick your video files below, or drag them onto the box.
+        Files on an external hard drive work too.</li>
+      <li>Check each title. If a file is one of the four Facebook
+        wouldn't release, pick it from the list so we match it up.</li>
+      <li>Tap <strong>Upload to YouTube</strong> and leave this page open
+        until each one says Done.</li>
+    </ol>
+    <p class="unlisted-callout">
+      Every upload is <strong>Unlisted</strong> automatically — never
+      Public. Only people with the link can see it until Samuel opens
+      the teachings.
+    </p>
+    <div class="links" style="margin-top:14px">
+      <button class="btn primary" id="google-signin-btn" type="button">Sign in with the ministry account</button>
+      <span class="status-msg" id="signin-status" aria-live="polite"></span>
+    </div>
+    <div class="drop-zone" id="drop-zone" style="margin-top:14px">
+      <p><strong>Drag video files here</strong></p>
+      <p class="muted-note">or</p>
+      <label class="btn" for="upload-files">Pick video files</label>
+      <input id="upload-files" type="file" accept="video/*" multiple hidden />
+      <p class="muted-note">One file or many at once — computer or external hard drive.</p>
+    </div>
+    <ul class="upload-queue" id="upload-queue"></ul>
+    <div class="links" style="margin-top:14px">
+      <button class="btn primary" id="start-upload-btn" type="button" disabled>Upload to YouTube</button>
+      <span class="status-msg" id="upload-status" aria-live="polite"></span>
+    </div>
+    <div id="couldnt-copy-box"></div>
+  </section>
 
   <main class="layout">
     <section class="panel list-panel" aria-label="Your teachings">
@@ -490,7 +581,8 @@
         title: item.title || "Archived Teaching",
         date: date,
         duration: formatDuration(item.duration_sec),
-        fbUrl: "https://www.facebook.com/watch/?v=" + id,
+        fbUrl: item.source === "gui_upload" || !/^\d+$/.test(id)
+          ? "" : "https://www.facebook.com/watch/?v=" + id,
         ytUrl: uploaded ? "https://www.youtube.com/watch?v=" + item.youtube_id : "",
         ytId: uploaded ? item.youtube_id : "",
         thumb: uploaded ? "https://i.ytimg.com/vi/" + item.youtube_id + "/mqdefault.jpg" : "",
@@ -535,7 +627,8 @@
       var bits = ["Not public yet — Samuel will open them when everything is ready."];
       if (stuck) {
         bits.push(stuck + " older " + (stuck === 1 ? "one" : "ones") +
-          " Facebook wouldn't release — Samuel has " + (stuck === 1 ? "it" : "them") + " saved.");
+          " Facebook wouldn't release — see \u201cAdd a teaching\u201d below to upload " +
+          (stuck === 1 ? "it" : "them") + " yourself.");
       }
       var latest = all.map(function (v) { return v.lastSynced; }).sort().pop();
       if (latest) bits.push("List updated " + friendlyDate(latest) + ".");
@@ -616,7 +709,9 @@
             ' allow="accelerometer; autoplay; encrypted-media; picture-in-picture"' +
             ' allowfullscreen loading="lazy"></iframe>'
         : '<div class="stuck-note">Facebook wouldn\'t release this one, so it isn\'t on ' +
-            'YouTube yet. Samuel has it saved — there\'s nothing for you to do.</div>';
+            'YouTube yet. If you have the file, you can add it yourself — ' +
+            'see \u201cAdd a teaching\u201d above and pick this title from the list. ' +
+            'It will join this list on its own once uploaded.</div>';
 
       panel.innerHTML =
         '<button class="btn back-btn" id="back-btn" type="button">&uarr; Back to the list</button>' +
@@ -629,7 +724,9 @@
         "</div>" +
         player +
         '<div class="links">' +
-          '<a class="btn" href="' + escapeAttr(v.fbUrl) + '" target="_blank" rel="noopener">See the original on Facebook</a>' +
+          (v.fbUrl
+            ? '<a class="btn" href="' + escapeAttr(v.fbUrl) + '" target="_blank" rel="noopener">See the original on Facebook</a>'
+            : "") +
           (v.ytUrl
             ? '<a class="btn" href="' + escapeAttr(v.ytUrl) + '" target="_blank" rel="noopener">Open on YouTube</a>'
             : "") +
@@ -762,8 +859,50 @@
       });
     }
 
+    function renderCouldntCopy() {
+      var box = document.getElementById("couldnt-copy-box");
+      if (!box || !loaded) return;
+      var stuck = (window.videos || []).filter(function (v) { return v.stuck; })
+        .sort(function (a, b) { return a.date > b.date ? -1 : a.date < b.date ? 1 : 0; });
+      if (!stuck.length) { box.innerHTML = ""; return; }
+      box.innerHTML =
+        "<h3 style=\"font-family:var(--serif);margin:18px 0 4px\">Please upload these first</h3>" +
+        '<p class="muted-note">These are the ones Facebook wouldn\'t release. ' +
+        "Copy each title exactly when you upload it:</p>" +
+        '<ul class="copy-title-list">' +
+        stuck.map(function (v) {
+          return '<li class="copy-title-item"><span>' +
+            '<span class="copy-title-text">' + escapeHtml(v.title) + "</span><br />" +
+            '<span class="copy-title-date">' + escapeHtml(friendlyDate(v.date)) + "</span></span>" +
+            '<button class="btn small copy-title-btn" type="button" data-title="' +
+              escapeAttr(v.title) + '">Copy title</button></li>';
+        }).join("") +
+        "</ul>" +
+        '<p class="status-msg" id="copy-title-status" aria-live="polite"></p>';
+      box.querySelectorAll(".copy-title-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var title = btn.getAttribute("data-title");
+          var status = document.getElementById("copy-title-status");
+          function done() { if (status) status.textContent = "Copied: " + title; }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = title;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); done(); }
+            catch (e) { if (status) status.textContent = "Copy this title: " + title; }
+            ta.remove();
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(title).then(done, fallback);
+          } else { fallback(); }
+        });
+      });
+    }
+
     function renderAll() {
       renderSummary();
+      renderCouldntCopy();
       renderList();
       renderDetail();
       refreshSendButton();
@@ -801,6 +940,274 @@
       renderDetail();
     });
 
+
+    /* ---------- Add a teaching: browser OAuth upload to YouTube ----------
+       Samuel's decision (Dec 21, 2026): Phil uploads 1 or many files in
+       THIS GUI; predetermined logic gets them on YouTube Unlisted.
+       Transport: Google Identity Services token flow in Phil's browser +
+       YouTube Data API resumable upload direct to Google. No server, no
+       token in this page, nothing on Samuel's PC. Scope is upload-only
+       (youtube.upload): this page can add videos and nothing else.
+       Thumbnail/playlist/list reconciliation happen in the nightly sync
+       (manual_adoption.py), which also matches + clears the four
+       Couldn't-copy records by title.
+       ONE-TIME SETUP (Samuel): create a Web OAuth client in the existing
+       scripture-discipleship-youtube Google Cloud project, authorized
+       JavaScript origin https://landriesamuel-stack.github.io, and paste
+       its client ID below. Until then uploads stay disabled with a plain
+       message; browsing/editing are unaffected. */
+    var GOOGLE_OAUTH_CLIENT_ID = ""; // <-- Samuel: paste Web OAuth client ID
+    var YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+    var uploadQueue = []; // {file, title, date, matchId, state, ytId, error}
+    var accessToken = null;
+    var tokenClient = null;
+
+    function stuckVideos() {
+      return (window.videos || []).filter(function (v) { return v.stuck; })
+        .sort(function (a, b) { return a.date > b.date ? -1 : a.date < b.date ? 1 : 0; });
+    }
+    function normalizeForMatch(t) {
+      return String(t || "").toLowerCase().replace(/\.[a-z0-9]+$/i, "")
+        .replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+    }
+    function titleFromFilename(name) {
+      var t = String(name || "").replace(/\.[a-z0-9]+$/i, "")
+        .replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+      return t ? t.charAt(0).toUpperCase() + t.slice(1) : "Scripture & Discipleship Teaching";
+    }
+    function guessMatch(file) {
+      var wanted = normalizeForMatch(file.name);
+      var hits = stuckVideos().filter(function (v) {
+        return normalizeForMatch(v.title) === wanted;
+      });
+      return hits.length === 1 ? hits[0] : null;
+    }
+    function fileDate(file) {
+      var d = file.lastModified ? new Date(file.lastModified) : new Date();
+      return d.toISOString().slice(0, 10);
+    }
+    function addFiles(fileList) {
+      Array.prototype.forEach.call(fileList || [], function (file) {
+        if (file.type && file.type.indexOf("video/") !== 0) return;
+        var match = guessMatch(file);
+        uploadQueue.push({
+          file: file,
+          title: match ? match.title : titleFromFilename(file.name),
+          date: match ? match.date : fileDate(file),
+          matchId: match ? match.id : "",
+          state: "ready", ytId: "", error: ""
+        });
+      });
+      renderUploadQueue();
+    }
+    function renderUploadQueue() {
+      var ul = document.getElementById("upload-queue");
+      var startBtn = document.getElementById("start-upload-btn");
+      if (!ul) return;
+      var stuck = stuckVideos();
+      ul.innerHTML = uploadQueue.map(function (item, i) {
+        var options = '<option value="">A new teaching</option>' + stuck.map(function (v) {
+          return '<option value="' + escapeAttr(v.id) + '"' +
+            (item.matchId === v.id ? " selected" : "") + ">" +
+            escapeHtml(v.title) + " (" + escapeHtml(friendlyDate(v.date)) + ")</option>";
+        }).join("");
+        var stateText = {
+          ready: "Ready", uploading: "Uploading… keep this page open",
+          done: "Done ✓ On YouTube (Unlisted)",
+          error: "Didn't finish — tap Upload to try again"
+        }[item.state] || item.state;
+        return '<li class="upload-item" data-index="' + i + '">' +
+          '<div class="upload-file">' + escapeHtml(item.file.name) +
+            ' <span class="copy-title-date">(' +
+            (item.file.size / 1048576).toFixed(1) + ' MB)</span></div>' +
+          '<label>Which teaching is this?<select class="upload-match">' + options + "</select></label>" +
+          '<div class="upload-grid">' +
+            '<label>Title on YouTube<input class="upload-title" type="text" maxlength="100" value="' +
+              escapeAttr(item.title) + '" /></label>' +
+            '<label>Date of the teaching<input class="upload-date" type="date" value="' +
+              escapeAttr(item.date) + '" /></label>' +
+          "</div>" +
+          '<progress class="upload-progress" max="100" value="' +
+            (item.state === "done" ? 100 : 0) + '"></progress>' +
+          '<div class="upload-state' + (item.state === "done" ? " ok" : item.state === "error" ? " err" : "") +
+            '" aria-live="polite">' + escapeHtml(stateText) +
+            (item.error ? " — " + escapeHtml(item.error) : "") +
+            (item.ytId ? ' <a href="https://www.youtube.com/watch?v=' + escapeAttr(item.ytId) +
+              '" target="_blank" rel="noopener">Watch it</a>' : "") +
+          "</div></li>";
+      }).join("");
+      ul.querySelectorAll(".upload-item").forEach(function (el) {
+        var item = uploadQueue[Number(el.getAttribute("data-index"))];
+        el.querySelector(".upload-match").addEventListener("change", function (e) {
+          item.matchId = e.target.value;
+          var match = stuckVideos().find(function (v) { return v.id === item.matchId; });
+          if (match) { item.title = match.title; item.date = match.date; }
+          renderUploadQueue();
+        });
+        el.querySelector(".upload-title").addEventListener("input", function (e) {
+          item.title = e.target.value;
+        });
+        el.querySelector(".upload-date").addEventListener("input", function (e) {
+          item.date = e.target.value;
+        });
+      });
+      var pending = uploadQueue.some(function (i) { return i.state === "ready" || i.state === "error"; });
+      startBtn.disabled = !pending || !accessToken;
+      document.getElementById("upload-status").textContent = !uploadQueue.length ? "" :
+        !accessToken ? "Sign in first, then upload." :
+        pending ? uploadQueue.filter(function (i) { return i.state !== "done"; }).length + " to upload." :
+        "All done ✓ They join the list below by tomorrow morning, with thumbnail and playlist added.";
+    }
+    function uploadDescription(item) {
+      var match = stuckVideos().find(function (v) { return v.id === item.matchId; });
+      if (match && match.description) return match.description;
+      return "Teaching from Dr. Phil Heath (Scripture & Discipleship with Dr. Phil Heath)." +
+        (item.date ? "\nOriginal archive date: " + item.date : "") +
+        "\n\n—\nScripture & Discipleship with Dr. Phil Heath\n" +
+        "📖 \"Treasure and Genius in Genesis\" by Dr. Phil Heath: " + BOOK_URL +
+        "\nAvailable on Amazon and audio platforms.";
+    }
+    function uploadOne(item, progressEl) {
+      // Predetermined logic: Unlisted always, standard description/book
+      // link, recording date = teaching date, category/tags fixed.
+      var metadata = {
+        snippet: {
+          title: (item.title || "Scripture & Discipleship Teaching").slice(0, 100),
+          description: uploadDescription(item).slice(0, 4900),
+          categoryId: "22",
+          tags: ["Dr Phil Heath", "Scripture and Discipleship", "Bible teaching",
+                 "Christian discipleship", "Treasure and Genius in Genesis"]
+        },
+        status: { privacyStatus: "unlisted", selfDeclaredMadeForKids: false }
+      };
+      if (/^\d{4}-\d{2}-\d{2}$/.test(item.date || "")) {
+        metadata.recordingDetails = { recordingDate: item.date + "T12:00:00Z" };
+      }
+      return fetch("https://www.googleapis.com/upload/youtube/v3/videos" +
+          "?uploadType=resumable&part=snippet,status,recordingDetails", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + accessToken,
+          "Content-Type": "application/json; charset=UTF-8",
+          "X-Upload-Content-Length": String(item.file.size),
+          "X-Upload-Content-Type": item.file.type || "video/*"
+        },
+        body: JSON.stringify(metadata)
+      }).then(function (res) {
+        if (!res.ok) throw new Error("YouTube said no (" + res.status + "). Sign in again and retry.");
+        var sessionUrl = res.headers.get("Location");
+        if (!sessionUrl) throw new Error("YouTube didn't start the upload. Try again.");
+        return new Promise(function (resolve, reject) {
+          var CHUNK = 8 * 1024 * 1024;
+          var offset = 0;
+          function sendChunk() {
+            var chunk = item.file.slice(offset, offset + CHUNK);
+            var xhr = new XMLHttpRequest();
+            xhr.open("PUT", sessionUrl, true);
+            xhr.setRequestHeader("Content-Range",
+              "bytes " + offset + "-" + (offset + chunk.size - 1) + "/" + item.file.size);
+            xhr.upload.onprogress = function (e) {
+              if (progressEl && e.lengthComputable) {
+                progressEl.value = Math.round((offset + e.loaded) / item.file.size * 100);
+              }
+            };
+            xhr.onload = function () {
+              if (xhr.status === 200 || xhr.status === 201) {
+                try { resolve(JSON.parse(xhr.responseText).id); }
+                catch (e) { reject(new Error("Uploaded, but YouTube's reply was unclear. Tell Samuel.")); }
+              } else if (xhr.status === 308) {
+                var range = xhr.getResponseHeader("Range") || "";
+                var m = /bytes=0-(\d+)/.exec(range);
+                offset = m ? Number(m[1]) + 1 : offset + chunk.size;
+                sendChunk();
+              } else {
+                reject(new Error("Upload stopped (" + xhr.status + "). Tap Upload to try again."));
+              }
+            };
+            xhr.onerror = function () {
+              reject(new Error("Internet hiccup during upload. Tap Upload to try again."));
+            };
+            xhr.send(chunk);
+          }
+          sendChunk();
+        });
+      });
+    }
+    function startUploads() {
+      var btn = document.getElementById("start-upload-btn");
+      btn.disabled = true;
+      var chain = Promise.resolve();
+      uploadQueue.forEach(function (item, i) {
+        if (item.state === "done") return;
+        chain = chain.then(function () {
+          item.state = "uploading"; item.error = "";
+          renderUploadQueue();
+          var el = document.querySelector('.upload-item[data-index="' + i + '"] .upload-progress');
+          return uploadOne(item, el).then(function (ytId) {
+            item.state = "done"; item.ytId = ytId || "";
+          }).catch(function (err) {
+            item.state = "error"; item.error = err.message || String(err);
+          }).then(renderUploadQueue);
+        });
+      });
+      return chain.then(renderUploadQueue);
+    }
+    function initGoogleSignIn() {
+      var btn = document.getElementById("google-signin-btn");
+      var status = document.getElementById("signin-status");
+      if (!GOOGLE_OAUTH_CLIENT_ID) {
+        btn.disabled = true;
+        status.textContent = "Uploads aren't switched on yet — Samuel has one setup step to finish.";
+        return;
+      }
+      btn.addEventListener("click", function () {
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          status.textContent = "Google sign-in didn't load. Check your internet and refresh.";
+          return;
+        }
+        if (!tokenClient) {
+          tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_OAUTH_CLIENT_ID,
+            scope: YOUTUBE_UPLOAD_SCOPE,
+            callback: function (resp) {
+              if (resp && resp.access_token) {
+                accessToken = resp.access_token;
+                status.textContent = "Signed in ✓ Now pick your files.";
+                btn.textContent = "Signed in ✓";
+                renderUploadQueue();
+              } else {
+                status.textContent = "Sign-in didn't finish. Try again with the ministry account.";
+              }
+            }
+          });
+        }
+        tokenClient.requestAccessToken();
+      });
+    }
+    document.getElementById("upload-files").addEventListener("change", function (e) {
+      addFiles(e.target.files);
+      e.target.value = "";
+    });
+    (function () {
+      var zone = document.getElementById("drop-zone");
+      ["dragenter", "dragover"].forEach(function (name) {
+        zone.addEventListener(name, function (e) {
+          e.preventDefault(); zone.classList.add("dragging");
+        });
+      });
+      ["dragleave", "drop"].forEach(function (name) {
+        zone.addEventListener(name, function (e) {
+          e.preventDefault(); zone.classList.remove("dragging");
+        });
+      });
+      zone.addEventListener("drop", function (e) {
+        addFiles(e.dataTransfer && e.dataTransfer.files);
+      });
+    })();
+    document.getElementById("start-upload-btn").addEventListener("click", startUploads);
+    initGoogleSignIn();
+    renderUploadQueue();
+
     /* ---------- load ---------- */
     async function loadRepoStateIfAvailable() {
       try {
@@ -819,6 +1226,7 @@
         var sorted = getFilteredVideos();
         selectedId = sorted.length ? sorted[0].id : window.videos[0].id;
         renderAll();
+        renderUploadQueue();
       } catch (err) {
         loaded = true;
         showError("The list of teachings didn't load. Check your internet, then " +
