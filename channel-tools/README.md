@@ -17,39 +17,33 @@ idempotent, so the whole setup can be torn down and recreated from this repo.
 Series classification, colours, tags and the book footer live in `config.json`
 (no secrets in it — safe to commit).
 
-## Setup (recreate from scratch)
+## How to run it (nothing runs on a PC)
 
-1. Clone the repo, `cd channel-tools`, `pip install -r requirements.txt`
-   (Python 3.11+; Pillow only needed for thumbnails).
-2. Dry-run first, always:
-   ```
-   python3 make_thumbnails.py --contact-sheet   # preview the look
-   python3 make_banner.py                       # banner
-   python3 make_watermark.py                    # watermark
-   python3 plan.py                              # review report.md
-   python3 apply.py                             # prints what WOULD change
-   ```
-3. Credentials (only for applying): an OAuth token JSON for the channel
-   account with scope `https://www.googleapis.com/auth/youtube` (full manage).
-   ⚠️ The existing pipeline token only has `youtube.upload` — enough to upload,
-   **not** enough for `videos.update`, playlists or `channels.update`.
-   Re-consent once with the wider scope:
-   `python3 reauth.py --client-secrets PATH_TO_client_secret.json`
-   (browser sign-in as scripturediscipleshipministry@gmail.com; saves
-   `youtube_token_full.json`). Provide it via `--token-file PATH`
-   or env var `YOUTUBE_TOKEN_JSON`. Never commit it (see `.gitignore`).
-   Optionally replace the GitHub Actions `YOUTUBE_TOKEN_JSON` secret with the
-   full-scope token — it still covers uploads.
-4. Apply: `python3 apply.py --apply --i-understand-this-writes-to-youtube --token-file PATH`
-   Use `--skip metadata,thumbnails,playlists,channel,banner,watermark` to run a subset (e.g. `--skip banner,watermark` on metadata-only re-runs to save 100 quota units). Banner/watermark re-runs re-upload the same generated images — same visual result, new opaque URL.
+These scripts run on GitHub Actions, not on Samuel's computer. Dispatch the
+**Channel tools (polish)** workflow (`.github/workflows/channel-tools.yml`):
+
+1. `mode: dry-run` (default) — generates thumbnails/banner/watermark on the
+   runner, prints `report.md` and the apply plan. No credentials, no writes.
+2. Review the run log.
+3. `mode: apply` — same generation, then `apply.py` writes to YouTube using
+   the `YOUTUBE_TOKEN_JSON` Actions secret. Use the `skip` input
+   (e.g. `banner,watermark`) to run a subset and save quota.
    Re-running is safe; backlog videos are picked up automatically once uploaded.
+
+Credentials: the token lives only in the `YOUTUBE_TOKEN_JSON` GitHub Actions
+secret (full `https://www.googleapis.com/auth/youtube` manage scope; it also
+covers uploads). Never download it to a PC and never commit it (see
+`.gitignore`). If it ever needs re-consent, Muse runs `reauth.py` off-PC
+(browser sign-in as scripturediscipleshipministry@gmail.com) and puts the
+result straight into the Actions secret.
 
 Quota: a full pass over ~32 videos is roughly 4,800 of the 10,000 daily units.
 
 ## Teardown
 
-Delete the local token file, revoke the app at
-myaccount.google.com/permissions, delete `thumbnails/`, `report.md`, `plan.json`.
+Delete the `YOUTUBE_TOKEN_JSON` Actions secret and revoke the app at
+myaccount.google.com/permissions. Generated thumbnails/report/plan exist only
+on the workflow runner and are discarded with it.
 Nothing here holds state — `../state.json` plus `config.json` fully recreate it.
 
 ## What the API can and cannot do
@@ -87,7 +81,7 @@ Instagram promo images; Amazon page returned 403, so hexes are a design
 translation of the cover colours, not pixel samples. Full note in
 `config.json` under `branding`. Sample thumbnails: `samples/contact-sheet.jpg`;
 banner: `samples/banner-mock.jpg`, watermark: `samples/watermark.png` (regenerate with the scripts above;
-generated JPGs are not committed).
+generated JPGs are not committed; the workflow regenerates them).
 
 ## Decisions still open (user/Phil)
 
