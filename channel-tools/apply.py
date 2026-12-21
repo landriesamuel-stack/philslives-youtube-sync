@@ -3,12 +3,12 @@
 Nothing is written unless BOTH flags are given:
     python3 apply.py --apply --i-understand-this-writes-to-youtube
 
-Credentials: pass --token-file PATH to an OAuth token JSON for the channel
-account (scripturediscipleshipministry@gmail.com), or set YOUTUBE_TOKEN_JSON.
-The token needs scope https://www.googleapis.com/auth/youtube (full manage).
-The existing pipeline token only has youtube.upload, which is NOT enough for
-videos.update / playlists / channels.update — re-consent once with the wider
-scope before first use. This script never prints token contents.
+Credentials: YOUTUBE_TOKEN_JSON environment variable only in normal use —
+the channel-tools GitHub Actions workflow supplies it from Actions secrets,
+so no token file ever sits on a PC. (--token-file remains as a break-glass
+fallback for Muse's off-PC runs.) The token needs scope
+https://www.googleapis.com/auth/youtube (full manage). This script never
+prints token contents.
 
 What it does, in order (each step skippable):
   1. videos.update   — normalized title/description/tags/category plus
