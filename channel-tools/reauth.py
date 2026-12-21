@@ -2,20 +2,13 @@
 
 The sync pipeline token only has youtube.upload. Branding apply needs
 https://www.googleapis.com/auth/youtube (videos.update, thumbnails.set,
-playlists, channels.update). Run this ONCE on a machine with a browser,
-signed in as scripturediscipleshipministry@gmail.com:
+playlists, channels.update). Break-glass only, and never on Samuel's PC: Muse runs this off-PC with a
+browser sign-in as scripturediscipleshipministry@gmail.com, then puts the
+result straight into the GitHub Actions secret YOUTUBE_TOKEN_JSON (broader
+scope still covers uploads) and deletes the temporary files.
 
-    pip install -r requirements.txt
-    python3 reauth.py --client-secrets PATH_TO_client_secret.json \
-        --out youtube_token_full.json
-
-Then either:
-  - run apply locally:  python3 apply.py --apply \
-        --i-understand-this-writes-to-youtube --token-file youtube_token_full.json
-  - and/or replace the GitHub Actions secret YOUTUBE_TOKEN_JSON with the
-    contents of youtube_token_full.json (broader scope still covers uploads).
-
-Never commit the output token (see .gitignore). This script never prints it.
+Never commit the output token (see .gitignore) and never leave it on a PC.
+This script never prints it.
 """
 import argparse
 import json
@@ -43,8 +36,8 @@ def main():
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(data, f)
     print(f"Saved full-scope token to {args.out} (do not commit it).")
-    print("Next: python3 apply.py --apply --i-understand-this-writes-to-youtube "
-          f"--token-file {args.out}")
+    print("Next: put this file into the YOUTUBE_TOKEN_JSON Actions secret, "
+          "then delete the local copy.")
 
 
 if __name__ == "__main__":
