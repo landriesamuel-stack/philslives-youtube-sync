@@ -600,6 +600,37 @@
     var playlistToken = null, playlistTokenClient = null;
     var playlistIds = {}; // name -> YouTube playlist id (created/fetched)
     var uploadQueue = []; // {file, title, date, state, ytId, error}
+    /* Option 1 (Samuel Dec 21 2026): uploads run from Phil's browser,
+       so the page must stay open. Keep the screen awake with the
+       Screen Wake Lock API while any upload is in progress, warn
+       before leaving, and release both when the queue is done. */
+    var wakeLock = null;
+    function uploadsInProgress() {
+      return uploadQueue.some(function (i) { return i.state === "uploading"; });
+    }
+    function acquireWakeLock() {
+      if (!("wakeLock" in navigator) || wakeLock || !uploadsInProgress()) return;
+      navigator.wakeLock.request("screen").then(function (lock) {
+        wakeLock = lock;
+        lock.addEventListener("release", function () {
+          if (wakeLock === lock) wakeLock = null;
+        });
+      }).catch(function () { /* unsupported/denied: warning still applies */ });
+    }
+    function releaseWakeLock() {
+      if (!wakeLock) return;
+      var lock = wakeLock; wakeLock = null;
+      lock.release().catch(function () {});
+    }
+    document.addEventListener("visibilitychange", function () {
+      // Wake locks auto-release when the tab hides; reacquire on return.
+      if (document.visibilityState === "visible") acquireWakeLock();
+    });
+    window.addEventListener("beforeunload", function (e) {
+      if (!uploadsInProgress()) return;
+      e.preventDefault();
+      e.returnValue = "Upload in progress — leaving will stop it.";
+    });
     var accessToken = null;
     var tokenClient = null;
 
@@ -810,6 +841,7 @@
       var pending = uploadQueue.some(function (i) { return i.state === "ready" || i.state === "error"; });
       startBtn.disabled = !pending || !accessToken;
       document.getElementById("upload-status").textContent = !uploadQueue.length ? "" :
+        uploadsInProgress() ? "Keep this page open until each one says Done — your screen will stay awake." :
         !accessToken ? "Sign in first, then upload." :
         pending ? uploadQueue.filter(function (i) { return i.state !== "done"; }).length + " to upload." :
         "All done ✓ They join the list below by tomorrow morning, with thumbnail and playlist added.";
@@ -905,6 +937,7 @@
         if (item.state === "done") return;
         chain = chain.then(function () {
           item.state = "uploading"; item.error = "";
+          acquireWakeLock();
           renderUploadQueue();
           var el = document.querySelector('.upload-item[data-index="' + i + '"] .upload-progress');
           return uploadOne(item, el).then(function (ytId) {
@@ -915,7 +948,10 @@
           }).then(renderUploadQueue);
         });
       });
-      return chain.then(renderUploadQueue);
+      return chain.then(function () {
+        releaseWakeLock();
+        renderUploadQueue();
+      });
     }
     function requestPlaylistToken() {
       return new Promise(function (resolve, reject) {
