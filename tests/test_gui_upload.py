@@ -44,3 +44,20 @@ def test_filename_parser_and_override_fields():
     assert "upload-views" in HTML
     assert "Source file: " in HTML  # raw filename sampled for correction
     assert "won\\'t stop the upload" in HTML  # ambiguous never blocks
+
+
+def test_no_couldnt_copy_upload_list_or_matching():
+    # Samuel Dec 21 2026: the four Couldn't-copy teachings are in the
+    # past — no upload-first list, no match dropdown. Every upload is
+    # a new teaching; nightly adoption reconciles silently by title.
+    assert "Please upload these first" not in HTML
+    assert "Which teaching is this?" not in HTML
+    assert "upload-match" not in HTML
+    assert "couldnt-copy-box" not in HTML
+
+
+def test_month_names_not_shadowed_by_parser_map():
+    # friendlyDate MONTHS array must not be redeclared by the filename
+    # parser's month-number map (rendered "undefined 17, 2026").
+    assert HTML.count("var MONTHS =") == 1
+    assert "var MONTH_NUM =" in HTML

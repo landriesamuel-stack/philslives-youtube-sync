@@ -378,8 +378,8 @@
         (<strong>scripturediscipleshipministry@gmail.com</strong>).</li>
       <li>Pick your video files below, or drag them onto the box.
         Files on an external hard drive work too.</li>
-      <li>Check each title. If a file is one of the four Facebook
-        wouldn't release, pick it from the list so we match it up.</li>
+      <li>Check each title, date and playlist — they are read from the
+        file name for you. Fix anything that looks wrong.</li>
       <li>Tap <strong>Upload to YouTube</strong> and leave this page open
         until each one says Done.</li>
     </ol>
@@ -404,7 +404,6 @@
       <button class="btn primary" id="start-upload-btn" type="button" disabled>Upload to YouTube</button>
       <span class="status-msg" id="upload-status" aria-live="polite"></span>
     </div>
-    <div id="couldnt-copy-box"></div>
   </section>
 
   <main class="layout">
@@ -627,8 +626,7 @@
       var bits = ["Not public yet — Samuel will open them when everything is ready."];
       if (stuck) {
         bits.push(stuck + " older " + (stuck === 1 ? "one" : "ones") +
-          " Facebook wouldn't release — see \u201cAdd a teaching\u201d below to upload " +
-          (stuck === 1 ? "it" : "them") + " yourself.");
+          " Facebook wouldn't release.");
       }
       var latest = all.map(function (v) { return v.lastSynced; }).sort().pop();
       if (latest) bits.push("List updated " + friendlyDate(latest) + ".");
@@ -859,50 +857,8 @@
       });
     }
 
-    function renderCouldntCopy() {
-      var box = document.getElementById("couldnt-copy-box");
-      if (!box || !loaded) return;
-      var stuck = (window.videos || []).filter(function (v) { return v.stuck; })
-        .sort(function (a, b) { return a.date > b.date ? -1 : a.date < b.date ? 1 : 0; });
-      if (!stuck.length) { box.innerHTML = ""; return; }
-      box.innerHTML =
-        "<h3 style=\"font-family:var(--serif);margin:18px 0 4px\">Please upload these first</h3>" +
-        '<p class="muted-note">These are the ones Facebook wouldn\'t release. ' +
-        "Copy each title exactly when you upload it:</p>" +
-        '<ul class="copy-title-list">' +
-        stuck.map(function (v) {
-          return '<li class="copy-title-item"><span>' +
-            '<span class="copy-title-text">' + escapeHtml(v.title) + "</span><br />" +
-            '<span class="copy-title-date">' + escapeHtml(friendlyDate(v.date)) + "</span></span>" +
-            '<button class="btn small copy-title-btn" type="button" data-title="' +
-              escapeAttr(v.title) + '">Copy title</button></li>';
-        }).join("") +
-        "</ul>" +
-        '<p class="status-msg" id="copy-title-status" aria-live="polite"></p>';
-      box.querySelectorAll(".copy-title-btn").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var title = btn.getAttribute("data-title");
-          var status = document.getElementById("copy-title-status");
-          function done() { if (status) status.textContent = "Copied: " + title; }
-          function fallback() {
-            var ta = document.createElement("textarea");
-            ta.value = title;
-            document.body.appendChild(ta);
-            ta.select();
-            try { document.execCommand("copy"); done(); }
-            catch (e) { if (status) status.textContent = "Copy this title: " + title; }
-            ta.remove();
-          }
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(title).then(done, fallback);
-          } else { fallback(); }
-        });
-      });
-    }
-
     function renderAll() {
       renderSummary();
-      renderCouldntCopy();
       renderList();
       renderDetail();
       refreshSendButton();
@@ -949,8 +905,8 @@
        token in this page, nothing on Samuel's PC. Scope is upload-only
        (youtube.upload): this page can add videos and nothing else.
        Thumbnail/playlist/list reconciliation happen in the nightly sync
-       (manual_adoption.py), which also matches + clears the four
-       Couldn't-copy records by title.
+       (manual_adoption.py), which silently reconciles by title if a
+       file matches an older Couldn't-copy record.
        ONE-TIME SETUP (Samuel): create a Web OAuth client in the existing
        scripture-discipleship-youtube Google Cloud project, authorized
        JavaScript origin https://landriesamuel-stack.github.io, and paste
@@ -958,14 +914,10 @@
        message; browsing/editing are unaffected. */
     var GOOGLE_OAUTH_CLIENT_ID = "318587576375-6pshlk0bnc6ih7c66t1erbvj5hmkar8n.apps.googleusercontent.com"; // Web OAuth client "Phil GUI Upload" (public ID)
     var YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
-    var uploadQueue = []; // {file, title, date, matchId, state, ytId, error}
+    var uploadQueue = []; // {file, title, date, state, ytId, error}
     var accessToken = null;
     var tokenClient = null;
 
-    function stuckVideos() {
-      return (window.videos || []).filter(function (v) { return v.stuck; })
-        .sort(function (a, b) { return a.date > b.date ? -1 : a.date < b.date ? 1 : 0; });
-    }
     function normalizeForMatch(t) {
       return String(t || "").toLowerCase().replace(/\.[a-z0-9]+$/i, "")
         .replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
@@ -1013,7 +965,7 @@
         return null;
       return y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
     }
-    var MONTHS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+    var MONTH_NUM = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
     var MONTH_RE = "(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
     function parsePhilFilename(name) {
       var raw = String(name || "").trim();
@@ -1032,13 +984,13 @@
         if (iso) rest = rest.slice(m[0].length);
       }
       if (!iso && (m = new RegExp("^" + MONTH_RE + "\\.?[\\s\\-_–—.:,]+(\\d{1,2})(?:st|nd|rd|th)?[\\s\\-_–—.:,]+(\\d{4})(?=$|[\\s\\-_–—.:])", "i").exec(rest)) &&
-          (iso = validIso(m[3], MONTHS[m[1].slice(0,3).toLowerCase()], m[2])))
+          (iso = validIso(m[3], MONTH_NUM[m[1].slice(0,3).toLowerCase()], m[2])))
         rest = rest.slice(m[0].length);
       if (!iso && (m = new RegExp("^(\\d{1,2})(?:st|nd|rd|th)?[\\s\\-_–—.:,]+" + MONTH_RE + "\\.?[\\s\\-_–—.:,]+(\\d{4})(?=$|[\\s\\-_–—.:])", "i").exec(rest)) &&
-          (iso = validIso(m[3], MONTHS[m[2].slice(0,3).toLowerCase()], m[1])))
+          (iso = validIso(m[3], MONTH_NUM[m[2].slice(0,3).toLowerCase()], m[1])))
         rest = rest.slice(m[0].length);
       if (!iso && (m = new RegExp("^(\\d{4})[\\s\\-_–—.:,]+" + MONTH_RE + "\\.?[\\s\\-_–—.:,]+(\\d{1,2})(?:st|nd|rd|th)?(?=$|[\\s\\-_–—.:])", "i").exec(rest)) &&
-          (iso = validIso(m[1], MONTHS[m[2].slice(0,3).toLowerCase()], m[3])))
+          (iso = validIso(m[1], MONTH_NUM[m[2].slice(0,3).toLowerCase()], m[3])))
         rest = rest.slice(m[0].length);
       if (!iso) warnings.push("no date found at the start of the filename");
       rest = rest.replace(/^[\s\-_–—.:]+/, "").replace(/[\s\-_–—.:]+$/, "");
@@ -1070,13 +1022,6 @@
         facebookViews: views, playlist: inferPlaylist(title, iso),
         warnings: warnings, ambiguous: warnings.length > 0 };
     }
-    function guessMatch(file) {
-      var wanted = normalizeForMatch(parsePhilFilename(file.name).title);
-      var hits = stuckVideos().filter(function (v) {
-        return normalizeForMatch(v.title) === wanted;
-      });
-      return hits.length === 1 ? hits[0] : null;
-    }
     function fileDate(file) {
       var d = file.lastModified ? new Date(file.lastModified) : new Date();
       return d.toISOString().slice(0, 10);
@@ -1085,14 +1030,12 @@
       Array.prototype.forEach.call(fileList || [], function (file) {
         if (file.type && file.type.indexOf("video/") !== 0) return;
         var parsed = parsePhilFilename(file.name);
-        var match = guessMatch(file);
         uploadQueue.push({
           file: file, parsed: parsed,
-          title: match ? match.title : parsed.title,
-          date: match ? match.date : (parsed.date || fileDate(file)),
+          title: parsed.title,
+          date: parsed.date || fileDate(file),
           playlist: parsed.playlist,
           facebookViews: parsed.facebookViews,
-          matchId: match ? match.id : "",
           state: "ready", ytId: "", error: ""
         });
       });
@@ -1102,13 +1045,7 @@
       var ul = document.getElementById("upload-queue");
       var startBtn = document.getElementById("start-upload-btn");
       if (!ul) return;
-      var stuck = stuckVideos();
       ul.innerHTML = uploadQueue.map(function (item, i) {
-        var options = '<option value="">A new teaching</option>' + stuck.map(function (v) {
-          return '<option value="' + escapeAttr(v.id) + '"' +
-            (item.matchId === v.id ? " selected" : "") + ">" +
-            escapeHtml(v.title) + " (" + escapeHtml(friendlyDate(v.date)) + ")</option>";
-        }).join("");
         var stateText = {
           ready: "Ready", uploading: "Uploading… keep this page open",
           done: "Done ✓ On YouTube (Unlisted)",
@@ -1118,7 +1055,6 @@
           '<div class="upload-file">' + escapeHtml(item.file.name) +
             ' <span class="copy-title-date">(' +
             (item.file.size / 1048576).toFixed(1) + ' MB)</span></div>' +
-          '<label>Which teaching is this?<select class="upload-match">' + options + "</select></label>" +
           '<div class="upload-grid">' +
             '<label>Title on YouTube<input class="upload-title" type="text" maxlength="100" value="' +
               escapeAttr(item.title) + '" /></label>' +
@@ -1148,12 +1084,6 @@
       }).join("");
       ul.querySelectorAll(".upload-item").forEach(function (el) {
         var item = uploadQueue[Number(el.getAttribute("data-index"))];
-        el.querySelector(".upload-match").addEventListener("change", function (e) {
-          item.matchId = e.target.value;
-          var match = stuckVideos().find(function (v) { return v.id === item.matchId; });
-          if (match) { item.title = match.title; item.date = match.date; }
-          renderUploadQueue();
-        });
         el.querySelector(".upload-title").addEventListener("input", function (e) {
           item.title = e.target.value;
         });
@@ -1175,8 +1105,7 @@
         "All done ✓ They join the list below by tomorrow morning, with thumbnail and playlist added.";
     }
     function uploadDescription(item) {
-      var match = stuckVideos().find(function (v) { return v.id === item.matchId; });
-      var base = (match && match.description) ? match.description :
+      var base =
         "Teaching from Dr. Phil Heath (Scripture & Discipleship with Dr. Phil Heath)." +
         (item.date ? "\nOriginal archive date: " + item.date : "");
       // Sample raw filename + parse for parser correction (Dec 21 2026).
@@ -1187,7 +1116,6 @@
         "; title=" + item.title +
         "; facebook_views=" + (item.facebookViews == null ? "" : item.facebookViews) +
         "; playlist=" + (item.playlist || "");
-      if (match && match.description) return base + sample;
       return base + sample +
         "\n\n—\nScripture & Discipleship with Dr. Phil Heath\n" +
         "📖 \"Treasure and Genius in Genesis\" by Dr. Phil Heath: " + BOOK_URL +
