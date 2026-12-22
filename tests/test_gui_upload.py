@@ -86,3 +86,14 @@ def test_no_detail_panel_simple_list_only():
     assert "Tidy the title" not in HTML and "For Samuel" not in HTML
     assert 'id="add-teaching"' in HTML and 'id="repo-video-list"' in HTML
     assert "data-yt" in HTML
+
+
+def test_no_couldnt_copy_rows_filter_or_badges_in_list():
+    # Samuel Dec 21 2026: leave the past in the past — the list shows
+    # only teachings on YouTube. Dead-lettered records stay in
+    # state.json for silent pipeline reconciliation, never in the GUI.
+    assert "Couldn't copy" not in HTML
+    assert "data-filter" not in HTML
+    assert "badge" not in HTML
+    assert "older ones" not in HTML and "Facebook wouldn't release" not in HTML
+    assert 'item.youtube_id !== "local_backlog"' in HTML
