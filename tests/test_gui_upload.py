@@ -76,3 +76,13 @@ def test_no_edit_send_flow_or_samuel_dependent_copy():
     assert "so Samuel can check it first" not in HTML
     assert "until the teachings" in HTML and "are opened up" in HTML
     assert "they'll be opened up when everything is ready" in HTML
+
+
+def test_no_detail_panel_simple_list_only():
+    # Samuel Dec 21 2026: strip to Add a teaching + simple list, no
+    # detail panel. Rows open YouTube directly.
+    assert "detail-panel" not in HTML and "renderDetail" not in HTML
+    assert "youtube-nocookie.com/embed" not in HTML
+    assert "Tidy the title" not in HTML and "For Samuel" not in HTML
+    assert 'id="add-teaching"' in HTML and 'id="repo-video-list"' in HTML
+    assert "data-yt" in HTML
