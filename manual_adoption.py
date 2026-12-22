@@ -264,6 +264,75 @@ def fetch_channel_uploads(youtube) -> list:
     return videos
 
 
+def _note_membership(known, key, series):
+    entry = known.get(key)
+    if entry is not None and series not in entry.setdefault("playlists", []):
+        entry["playlists"].append(series)
+
+
+def fetch_playlist_membership(youtube) -> dict:
+    """Actual playlist membership from YouTube: {youtube_id: [names]}.
+
+    Reads every playlist on the channel (paged) and its items (paged).
+    This is the verified source for the GUI's playlist chips; the GUI
+    only seeds from series rules until this data lands in state.
+    """
+    membership = {}
+    page = None
+    playlists = []
+    while True:
+        resp = youtube.playlists().list(
+            part="snippet", mine=True, maxResults=50, pageToken=page).execute()
+        playlists.extend(
+            (i["id"], (i.get("snippet") or {}).get("title") or "")
+            for i in resp.get("items", []))
+        page = resp.get("nextPageToken")
+        if not page:
+            break
+    for playlist_id, name in playlists:
+        if not name:
+            continue
+        page = None
+        while True:
+            try:
+                resp = youtube.playlistItems().list(
+                    part="contentDetails", playlistId=playlist_id,
+                    maxResults=50, pageToken=page).execute()
+            except Exception:
+                break  # empty/new playlist can list as 404
+            for item in resp.get("items", []):
+                yt_id = (item.get("contentDetails") or {}).get("videoId")
+                if yt_id and name not in membership.setdefault(yt_id, []):
+                    membership[yt_id].append(name)
+            page = resp.get("nextPageToken")
+            if not page:
+                break
+    return membership
+
+
+def record_playlist_membership(state: dict, membership: dict, *,
+                               now: str = None) -> int:
+    """Write verified membership into state entries. Returns #changed.
+
+    Only uploaded entries are touched; a video in no playlist gets an
+    empty list (verified none), distinct from a missing field (unknown,
+    GUI seeds + labels unconfirmed). Order follows first-seen playlist
+    order from the API, deduped.
+    """
+    now = now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    changed = 0
+    for entry in state.get("videos", {}).values():
+        yt_id = entry.get("youtube_id")
+        if yt_id in (None, "", "local_backlog"):
+            continue
+        names = list(dict.fromkeys(membership.get(yt_id, [])))
+        if entry.get("playlists") != names:
+            entry["playlists"] = names
+            changed += 1
+        entry["playlist_checked_at"] = now
+    return changed
+
+
 def polish_adopted(youtube, state: dict, report: dict, *, dry_run: bool = False,
                    media_factory=None) -> list:
     """Standard polish for newly adopted videos only: normalized
@@ -362,12 +431,14 @@ def polish_adopted(youtube, state: dict, report: dict, *, dry_run: bool = False,
                     break
             if yt_id in existing_ids:
                 lines.append(f"  polish playlist: {yt_id} already in {series}")
+                _note_membership(known, target["key"], series)
             else:
                 youtube.playlistItems().insert(part="snippet", body={"snippet": {
                     "playlistId": playlist_id,
                     "resourceId": {"kind": "youtube#video", "videoId": yt_id},
                 }}).execute()
                 lines.append(f"  polish playlist: added {yt_id} -> {series}")
+                _note_membership(known, target["key"], series)
         except Exception as e:
             lines.append(f"  !! polish playlist failed {yt_id} -> {series}: {e}")
 

@@ -13,7 +13,13 @@ from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 from playwright.sync_api import sync_playwright
 
-from manual_adoption import adopt_manual_uploads, fetch_channel_uploads, polish_adopted
+from manual_adoption import (
+    adopt_manual_uploads,
+    fetch_channel_uploads,
+    fetch_playlist_membership,
+    polish_adopted,
+    record_playlist_membership,
+)
 
 MAX_UPLOADS_PER_RUN = int(os.environ.get("MAX_UPLOADS_PER_RUN", "5"))
 # Uploads stay unlisted until reviewed in Metadata Studio, regardless of
@@ -365,10 +371,25 @@ def main():
         if report["matched"] or report["adopted"]:
             for line in polish_adopted(youtube, state, report, dry_run=dry_run):
                 print(line)
-            if not dry_run:
-                STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
         else:
             print("No GUI uploads to adopt.")
+        # Verified playlist membership for the GUI chips (Samuel,
+        # Dec 21 2026): record which playlist(s) each video is in.
+        # Best-effort: a fetch failure leaves prior state untouched.
+        membership_changed = 0
+        try:
+            membership = fetch_playlist_membership(youtube)
+            if dry_run:
+                print(f"Playlist membership: {len(membership)} videos in playlists "
+                      "(dry run, not recorded).")
+            else:
+                membership_changed = record_playlist_membership(state, membership)
+                print(f"Playlist membership recorded for {len(membership)} videos "
+                      f"({membership_changed} entries changed).")
+        except Exception as e:
+            print(f"WARNING: playlist membership fetch failed: {e}")
+        if not dry_run and (report["matched"] or report["adopted"] or membership_changed):
+            STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
         if dry_run:
             print("DRY_RUN=1: no state or YouTube writes made; stopping.")
             return

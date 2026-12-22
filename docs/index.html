@@ -189,6 +189,14 @@
       display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
       font-size: 0.88rem; color: var(--muted); margin-top: 3px;
     }
+    .playlist-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .playlist-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 650;
+      background: var(--accent-soft); color: var(--accent-deep);
+      border: 1px solid var(--border);
+    }
+    .playlist-chip.unconfirmed { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
     .list-empty { padding: 24px 18px; color: var(--muted); display: grid; gap: 12px; justify-items: start; font-size: 1rem; }
 
     .links { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -307,7 +315,9 @@
       <li>Pick your video files below, or drag them onto the box.
         Files on an external hard drive work too.</li>
       <li>Check each title, date and playlist — they are read from the
-        file name for you. Fix anything that looks wrong.</li>
+        file name for you. Each video has its own playlist choice, so
+        videos 1 and 3 can go in one playlist and video 2 in another.
+        Fix anything that looks wrong.</li>
       <li>Tap <strong>Upload to YouTube</strong> and leave this page open
         until each one says Done.</li>
     </ol>
@@ -445,6 +455,13 @@
         thumb: uploaded ? "https://i.ytimg.com/vi/" + item.youtube_id + "/mqdefault.jpg" : "",
         description: item.description ||
           "Archived teaching from Dr. Phil Heath (" + (item.title || id) + ").",
+        // Actual playlist membership recorded nightly into state.json
+        // (entry.playlists). Until that lands, seed deterministically
+        // from the same series rules used for uploads and label it
+        // unconfirmed — never presented as verified membership.
+        playlists: Array.isArray(item.playlists) ? item.playlists.filter(Boolean)
+          : (item.playlist ? [item.playlist] : null),
+        playlistSeed: inferPlaylist(item.title || "", date),
         lastSynced: String(item.last_synced || "").slice(0, 10)
       };
     }
@@ -453,7 +470,8 @@
       var q = (document.getElementById("search-input").value || "").trim().toLowerCase();
       var sort = document.getElementById("sort-select").value || "newest";
       var items = (window.videos || []).filter(function (v) {
-        var hay = (v.title + " " + v.description).toLowerCase();
+        var hay = (v.title + " " + v.description + " " +
+          (v.playlists || [v.playlistSeed]).join(" ")).toLowerCase();
         return !q || hay.indexOf(q) !== -1;
       });
       items.sort(function (a, b) {
@@ -503,6 +521,12 @@
           ? '<img class="thumb" src="' + escapeAttr(v.thumb) + '" alt="" loading="lazy" />'
           : '<span class="thumb-placeholder">' + CROSS_SVG + "</span>";
         var meta = [friendlyDate(v.date), v.duration].filter(Boolean).join(" · ");
+        var chips = v.playlists && v.playlists.length
+          ? v.playlists.map(function (p) {
+              return '<span class="playlist-chip">Playlist: ' + escapeHtml(p) + "</span>";
+            }).join("")
+          : '<span class="playlist-chip unconfirmed" title="Worked out from the teaching name; confirmed against YouTube each night">Playlist: ' +
+            escapeHtml(v.playlistSeed) + " (to confirm)</span>";
         return (
           '<li class="video-item' + (v.ytUrl ? " clickable" : "") + '"' +
           (v.ytUrl ? ' data-yt="' + escapeAttr(v.ytUrl) + '" tabindex="0" role="button"' : "") +
@@ -511,6 +535,7 @@
             "<div>" +
               '<div class="video-title">' + escapeHtml(v.title) + "</div>" +
               '<div class="video-meta"><span>' + escapeHtml(meta) + "</span></div>" +
+              '<div class="playlist-chips">' + chips + "</div>" +
             "</div>" +
           "</li>"
         );
