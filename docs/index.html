@@ -251,7 +251,18 @@
       padding: 14px; background: var(--surface); display: grid; gap: 10px;
     }
     .upload-file { font-weight: 650; overflow-wrap: anywhere; }
-    .upload-grid { display: grid; grid-template-columns: 1fr 190px; gap: 10px; }
+    .upload-grid { display: grid; grid-template-columns: minmax(0,1fr) 190px; gap: 10px; }
+    .upload-playlist-label, .upload-new-playlist { width: 100%; }
+    .upload-new-playlist { display: flex; gap: 8px; flex-wrap: wrap; }
+    .upload-new-playlist[hidden] { display: none; }
+    .upload-new-playlist-name { flex: 1 1 220px; min-width: 0; }
+    .upload-views-label { max-width: 190px; }
+    .upload-views { width: 100%; }
+    @media (max-width: 560px) {
+      .upload-grid { grid-template-columns: 1fr; }
+      .upload-views-label { max-width: none; }
+      .upload-new-playlist .btn { flex: 1 1 auto; }
+    }
     .upload-progress { width: 100%; height: 18px; accent-color: var(--accent); }
     .upload-state { font-size: 0.95rem; color: var(--muted); font-weight: 650; }
     .upload-state.ok { color: var(--ok-ink); }
@@ -633,6 +644,82 @@
     });
     var accessToken = null;
     var tokenClient = null;
+    /* Silent re-sign-in (Samuel Dec 21 2026): GIS tokens last ~1h and
+       a static page can't hold a refresh token. Remember only that
+       consent was granted (localStorage flag, never the token), then
+       on load ask Google for a fresh token with prompt:'none' — no
+       popup/password while Phil stays signed into the ministry
+       account in this browser. Sign-in button shows only if that
+       fails. Refresh silently before expiry during long uploads. */
+    var CONSENT_FLAG = "philGuiConsented";
+    var tokenExpiresAt = 0, tokenRefreshTimer = null, tokenWaiters = [];
+    function consentRemembered() {
+      try { return localStorage.getItem(CONSENT_FLAG) === "1"; }
+      catch (e) { return false; }
+    }
+    function rememberConsent() {
+      try { localStorage.setItem(CONSENT_FLAG, "1"); } catch (e) {}
+    }
+    function settleTokenWaiters(ok) {
+      var w = tokenWaiters; tokenWaiters = [];
+      w.forEach(function (fn) { fn(ok); });
+    }
+    function scheduleTokenRefresh() {
+      if (tokenRefreshTimer) clearTimeout(tokenRefreshTimer);
+      var delay = tokenExpiresAt - Date.now() - 5 * 60 * 1000;
+      if (delay < 1000) return;
+      tokenRefreshTimer = setTimeout(function () {
+        requestToken(true).then(function (ok) {
+          if (!ok && uploadsInProgress()) scheduleTokenRefresh();
+        });
+      }, delay);
+    }
+    function onTokenResponse(resp) {
+      var btn = document.getElementById("google-signin-btn");
+      var status = document.getElementById("signin-status");
+      if (resp && resp.access_token) {
+        accessToken = resp.access_token;
+        tokenExpiresAt = Date.now() +
+          (Number(resp.expires_in) || 3600) * 1000;
+        rememberConsent();
+        scheduleTokenRefresh();
+        status.textContent = "Signed in \u2713 Now pick your files.";
+        btn.textContent = "Signed in \u2713";
+        renderUploadQueue();
+        settleTokenWaiters(true);
+      } else {
+        settleTokenWaiters(false);
+      }
+    }
+    function ensureTokenClient() {
+      if (tokenClient) return true;
+      if (!window.google || !google.accounts || !google.accounts.oauth2)
+        return false;
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_OAUTH_CLIENT_ID,
+        scope: YOUTUBE_UPLOAD_SCOPE,
+        callback: onTokenResponse,
+        error_callback: function () { settleTokenWaiters(false); }
+      });
+      return true;
+    }
+    function requestToken(silent) {
+      return new Promise(function (resolve) {
+        if (!ensureTokenClient()) return resolve(false);
+        tokenWaiters.push(resolve);
+        try {
+          tokenClient.requestAccessToken(
+            silent ? { prompt: "none" } : { prompt: "" });
+        } catch (e) { settleTokenWaiters(false); }
+      });
+    }
+    function ensureFreshToken() {
+      // Before each video: silently renew if expiring within 10 min.
+      if (accessToken && tokenExpiresAt - Date.now() > 10 * 60 * 1000)
+        return Promise.resolve(true);
+      if (!consentRemembered()) return Promise.resolve(!!accessToken);
+      return requestToken(true);
+    }
 
     function normalizeForMatch(t) {
       return String(t || "").toLowerCase().replace(/\.[a-z0-9]+$/i, "")
@@ -776,7 +863,8 @@
               escapeAttr(item.title) + '" /></label>' +
             '<label>Date of the teaching<input class="upload-date" type="date" value="' +
               escapeAttr(item.date) + '" /></label>' +
-            '<label>Playlist<select class="upload-playlist">' +
+          '</div>' +
+            '<label class="upload-playlist-label">Playlist<select class="upload-playlist">' +
               PLAYLISTS.map(function (p) {
                 return '<option value="' + escapeAttr(p) + '"' +
                   (item.playlist === p ? " selected" : "") + ">" + escapeHtml(p) + "</option>";
@@ -789,9 +877,8 @@
               '<button class="btn small primary upload-new-playlist-create" type="button">Create playlist</button>' +
               '<button class="btn small upload-new-playlist-cancel" type="button">Cancel</button>' +
             '</div>' +
-            '<label>Facebook views<input class="upload-views" type="number" min="0" value="' +
+            '<label class="upload-views-label">Facebook views<input class="upload-views" type="number" min="0" value="' +
               (item.facebookViews == null ? "" : item.facebookViews) + '" /></label>' +
-          "</div>" +
           (item.parsed && item.parsed.ambiguous
             ? '<div class="upload-state">Please check these look right — ' +
               escapeHtml(item.parsed.warnings.join("; ")) +
@@ -935,7 +1022,7 @@
       var chain = Promise.resolve();
       uploadQueue.forEach(function (item, i) {
         if (item.state === "done") return;
-        chain = chain.then(function () {
+        chain = chain.then(ensureFreshToken).then(function () {
           item.state = "uploading"; item.error = "";
           acquireWakeLock();
           renderUploadQueue();
@@ -1042,28 +1129,34 @@
         return;
       }
       btn.addEventListener("click", function () {
-        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        if (!ensureTokenClient()) {
           status.textContent = "Google sign-in didn't load. Check your internet and refresh.";
           return;
         }
-        if (!tokenClient) {
-          tokenClient = google.accounts.oauth2.initTokenClient({
-            client_id: GOOGLE_OAUTH_CLIENT_ID,
-            scope: YOUTUBE_UPLOAD_SCOPE,
-            callback: function (resp) {
-              if (resp && resp.access_token) {
-                accessToken = resp.access_token;
-                status.textContent = "Signed in ✓ Now pick your files.";
-                btn.textContent = "Signed in ✓";
-                renderUploadQueue();
-              } else {
-                status.textContent = "Sign-in didn't finish. Try again with the ministry account.";
-              }
-            }
-          });
-        }
-        tokenClient.requestAccessToken();
+        requestToken(false).then(function (ok) {
+          if (!ok) status.textContent =
+            "Sign-in didn't finish. Try again with the ministry account.";
+        });
       });
+      // Silent attempt on load if Phil consented before. GIS script
+      // loads async, so retry briefly until it's ready.
+      if (consentRemembered()) {
+        status.textContent = "Signing you in…";
+        var tries = 0;
+        (function attempt() {
+          if (ensureTokenClient()) {
+            requestToken(true).then(function (ok) {
+              if (!ok) status.textContent =
+                "Tap Sign in with the ministry account to upload.";
+            });
+          } else if (++tries < 20) {
+            setTimeout(attempt, 500);
+          } else {
+            status.textContent =
+              "Tap Sign in with the ministry account to upload.";
+          }
+        })();
+      }
     }
     document.getElementById("upload-files").addEventListener("change", function (e) {
       addFiles(e.target.files);
