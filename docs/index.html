@@ -141,22 +141,6 @@
       gap: 10px;
       background: var(--surface-alt);
     }
-    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-    .chip {
-      min-height: 44px;
-      padding: 8px 16px;
-      border-radius: 999px;
-      border: 1.5px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      font: inherit; font-size: 0.95rem; font-weight: 600;
-      cursor: pointer;
-    }
-    .chip[aria-pressed="true"] {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--on-accent);
-    }
     .result-count { font-size: 0.9rem; color: var(--muted); font-weight: 600; }
     input[type="search"], select, input[type="text"], textarea {
       width: 100%;
@@ -205,15 +189,6 @@
       display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
       font-size: 0.88rem; color: var(--muted); margin-top: 3px;
     }
-    .badge {
-      display: inline-block;
-      padding: 2px 10px;
-      border-radius: 999px;
-      border: 1px solid transparent;
-      font-weight: 700; font-size: 0.8rem; white-space: nowrap;
-    }
-    .badge.uploaded { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
-    .badge.stuck { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-border); }
     .list-empty { padding: 24px 18px; color: var(--muted); display: grid; gap: 12px; justify-items: start; font-size: 1rem; }
 
     .links { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -363,11 +338,6 @@
     <section class="panel list-panel" aria-label="Your teachings">
       <div class="controls">
         <input id="search-input" type="search" placeholder="Search your teachings…" aria-label="Search your teachings" />
-        <div class="chips" role="group" aria-label="Show">
-          <button class="chip" type="button" data-filter="all" aria-pressed="true">All teachings</button>
-          <button class="chip" type="button" data-filter="Uploaded" aria-pressed="false">On YouTube</button>
-          <button class="chip" type="button" data-filter="Stuck" aria-pressed="false">Couldn't copy</button>
-        </div>
         <select id="sort-select" aria-label="Order">
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
@@ -388,7 +358,6 @@
 
     window.videos = window.videos || [];
     var loaded = false;
-    var statusFilter = "all";
 
     /* ---------- theme ---------- */
     function currentTheme() {
@@ -459,7 +428,6 @@
     function mapStateEntry(id, item) {
       item = item || {};
       var uploaded = !!(item.youtube_id && item.youtube_id !== "local_backlog");
-      var stuck = !uploaded; // dead-lettered or otherwise not copied
       var date = String(
         item.upload_date || item.date || item.published_at ||
         item.recorded_date || item.uploaded_at || ""
@@ -475,8 +443,6 @@
         ytUrl: uploaded ? "https://www.youtube.com/watch?v=" + item.youtube_id : "",
         ytId: uploaded ? item.youtube_id : "",
         thumb: uploaded ? "https://i.ytimg.com/vi/" + item.youtube_id + "/mqdefault.jpg" : "",
-        status: uploaded ? "Uploaded" : "Stuck",
-        stuck: stuck,
         description: item.description ||
           "Archived teaching from Dr. Phil Heath (" + (item.title || id) + ").",
         lastSynced: String(item.last_synced || "").slice(0, 10)
@@ -487,9 +453,8 @@
       var q = (document.getElementById("search-input").value || "").trim().toLowerCase();
       var sort = document.getElementById("sort-select").value || "newest";
       var items = (window.videos || []).filter(function (v) {
-        var matchesStatus = statusFilter === "all" || v.status === statusFilter;
         var hay = (v.title + " " + v.description).toLowerCase();
-        return matchesStatus && (!q || hay.indexOf(q) !== -1);
+        return !q || hay.indexOf(q) !== -1;
       });
       items.sort(function (a, b) {
         if (sort === "title") return a.title.localeCompare(b.title);
@@ -502,15 +467,9 @@
     /* ---------- rendering ---------- */
     function renderSummary() {
       var all = window.videos || [];
-      var uploaded = all.filter(function (v) { return v.status === "Uploaded"; }).length;
-      var stuck = all.length - uploaded;
       document.getElementById("summary-line").textContent =
-        uploaded + " teachings on YouTube";
+        all.length + " teachings on YouTube";
       var bits = ["Not public yet — they'll be opened up when everything is ready."];
-      if (stuck) {
-        bits.push(stuck + " older " + (stuck === 1 ? "one" : "ones") +
-          " Facebook wouldn't release.");
-      }
       var latest = all.map(function (v) { return v.lastSynced; }).sort().pop();
       if (latest) bits.push("List updated " + friendlyDate(latest) + ".");
       document.getElementById("summary-sub").textContent = bits.join(" ");
@@ -535,14 +494,11 @@
           '<button class="btn" id="clear-search-btn" type="button">Show everything</button></li>';
         document.getElementById("clear-search-btn").addEventListener("click", function () {
           document.getElementById("search-input").value = "";
-          setFilter("all");
+          renderList();
         });
         return;
       }
       list.innerHTML = items.map(function (v) {
-        var badge = v.status === "Uploaded"
-          ? '<span class="badge uploaded">On YouTube</span>'
-          : '<span class="badge stuck">Couldn\'t copy</span>';
         var thumb = v.thumb
           ? '<img class="thumb" src="' + escapeAttr(v.thumb) + '" alt="" loading="lazy" />'
           : '<span class="thumb-placeholder">' + CROSS_SVG + "</span>";
@@ -554,7 +510,7 @@
             thumb +
             "<div>" +
               '<div class="video-title">' + escapeHtml(v.title) + "</div>" +
-              '<div class="video-meta"><span>' + escapeHtml(meta) + "</span>" + badge + "</div>" +
+              '<div class="video-meta"><span>' + escapeHtml(meta) + "</span></div>" +
             "</div>" +
           "</li>"
         );
@@ -575,19 +531,6 @@
     }
 
     /* ---------- controls ---------- */
-    function setFilter(value) {
-      statusFilter = value;
-      document.querySelectorAll(".chip[data-filter]").forEach(function (chip) {
-        chip.setAttribute("aria-pressed",
-          chip.getAttribute("data-filter") === value ? "true" : "false");
-      });
-      renderList();
-    }
-    document.querySelectorAll(".chip[data-filter]").forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        setFilter(chip.getAttribute("data-filter"));
-      });
-    });
     document.getElementById("search-input").addEventListener("input", function () {
       renderList();
     });
@@ -975,7 +918,14 @@
           renderAll();
           return;
         }
-        window.videos = entries.map(function (pair) { return mapStateEntry(pair[0], pair[1]); });
+        // List shows only teachings on YouTube. Not-yet-copied records
+        // stay in state.json for silent pipeline reconciliation only.
+        window.videos = entries
+          .filter(function (pair) {
+            var item = pair[1] || {};
+            return !!(item.youtube_id && item.youtube_id !== "local_backlog");
+          })
+          .map(function (pair) { return mapStateEntry(pair[0], pair[1]); });
         renderAll();
         renderUploadQueue();
       } catch (err) {
