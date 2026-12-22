@@ -28,22 +28,13 @@ Everything is set up for you and every upload goes to YouTube
    Files on an external hard drive work too.
 3. The page reads the date, teaching name and Facebook views from
    each file name and fills in the title, date, playlist and views.
-   Check they look right — you can fix any of them. If a file is one
-   of the four below, pick its title from the list so we match it up.
+   Check they look right — you can fix any of them.
 4. Tap **Upload to YouTube** and leave the page open until each one
    says **Done**.
 
 The teaching joins the list on its own, usually by the next morning,
 with its description, book link, thumbnail and playlist added for you.
 
-### Please upload these four first
-
-Facebook wouldn't release these, so they aren't on YouTube yet:
-
-1. **Part II: Where there is no vision.** (Nov 17, 2026)
-2. **Leadership 4. Where there is no vision the people perish.** (Nov 16, 2026)
-3. **The Tree of Life, Trees for Food: A reading from my book "Treasure and Genius in Genesis."** (Nov 13, 2026)
-4. **Leadership 3: Isolation, accountability and the need for vulnerability.Kris vollotton clip** (Nov 12, 2026)
 
 ## Good to know
 
