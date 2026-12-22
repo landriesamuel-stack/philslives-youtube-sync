@@ -25,6 +25,10 @@ def load_videos(state_path=None):
 
 
 def classify(entry):
+    if entry.get("playlist"):
+        for series in CONFIG["series"]:
+            if series["name"] == entry["playlist"]:
+                return series
     title = (entry.get("title") or "").lower()
     date = entry.get("upload_date") or ""
     for series in CONFIG["series"]:
@@ -70,6 +74,25 @@ def normalized_description(entry):
     # Strip any existing footer variants so re-runs don't stack them.
     desc = re.sub(r"\n+—\nScripture & Discipleship.*$", "", desc, flags=re.S).strip()
     desc = desc.replace(book["url"], "").strip()
+    # Filename provenance (Samuel Dec 21 2026): keep Facebook views +
+    # raw filename sample in the description so uploads can be sampled
+    # and the filename parser corrected. Idempotent: strip old lines.
+    desc = re.sub(r"\n*Facebook live views when downloaded:.*$", "", desc, flags=re.M).strip()
+    desc = re.sub(r"\n*Source file:.*$", "", desc, flags=re.M).strip()
+    prov = []
+    if entry.get("facebook_views") is not None:
+        prov.append(f"Facebook live views when downloaded: {entry['facebook_views']}")
+    if entry.get("source_filename"):
+        fp = entry.get("filename_parse") or {}
+        prov.append(
+            "Source file: {name} | Parsed: date={date}; title={title}; "
+            "facebook_views={views}; playlist={playlist}".format(
+                name=entry["source_filename"], date=fp.get("date") or entry.get("upload_date") or "",
+                title=fp.get("title") or entry.get("title") or "",
+                views=entry.get("facebook_views", ""),
+                playlist=entry.get("playlist") or ""))
+    if prov:
+        desc = desc + "\n\n" + "\n".join(prov)
     date = entry.get("upload_date") or ""
     if date and "Originally" not in desc[:80] and "archive date" not in desc.lower()[:200]:
         desc = f"Originally streamed live on Facebook on {date}.\n\n{desc}"

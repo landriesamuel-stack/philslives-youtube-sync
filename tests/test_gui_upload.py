@@ -1,0 +1,46 @@
+"""Static guards for the GUI upload section (docs/index.html).
+
+Phil uploads in the GUI itself (Samuel, Dec 21, 2026): 1/many files,
+browser OAuth upload-only scope, Unlisted always, no token in the page,
+no manual YouTube Studio step.
+"""
+from pathlib import Path
+
+HTML = (Path(__file__).resolve().parent.parent / "docs" / "index.html").read_text(
+    encoding="utf-8")
+
+
+def test_file_picker_accepts_many_videos_and_drag_drop():
+    assert 'id="upload-files" type="file" accept="video/*" multiple' in HTML
+    assert 'id="drop-zone"' in HTML
+    assert "external hard drive" in HTML
+
+
+def test_browser_oauth_upload_only_scope_and_client_id_slot():
+    assert "https://accounts.google.com/gsi/client" in HTML
+    assert "https://www.googleapis.com/auth/youtube.upload" in HTML
+    assert "GOOGLE_OAUTH_CLIENT_ID" in HTML
+    # Full-manage scope must not sneak into the browser flow.
+    assert 'scope: YOUTUBE_UPLOAD_SCOPE' in HTML
+    assert '"https://www.googleapis.com/auth/youtube"' not in HTML
+
+
+def test_uploads_are_unlisted_with_predetermined_logic():
+    assert 'privacyStatus: "unlisted"' in HTML
+    assert 'privacyStatus: "public"' not in HTML
+    assert "uploadType=resumable" in HTML
+    assert "recordingDate" in HTML
+    assert "Treasure and Genius in Genesis" in HTML
+
+
+def test_no_manual_studio_upload_step():
+    assert "studio.youtube.com" not in HTML
+    assert "Create</strong> (top right)" not in HTML
+
+
+def test_filename_parser_and_override_fields():
+    assert "parsePhilFilename" in HTML
+    assert "facebookViews" in HTML and "upload-playlist" in HTML
+    assert "upload-views" in HTML
+    assert "Source file: " in HTML  # raw filename sampled for correction
+    assert "won\\'t stop the upload" in HTML  # ambiguous never blocks
