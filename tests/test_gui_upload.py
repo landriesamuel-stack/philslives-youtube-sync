@@ -136,3 +136,17 @@ def test_wake_lock_and_leave_warning_during_uploads():
     assert "Keep this page open until each one says Done" in HTML
     assert "your screen will stay awake" in HTML
     assert "releaseWakeLock()" in HTML
+
+
+def test_upload_row_layout_and_silent_resignin():
+    # Samuel Dec 21 2026: row fits (playlist full width, new-playlist
+    # inline below, views compact); silent re-sign-in via consent flag
+    # only (never token storage), prompt none, refresh before expiry.
+    assert 'class="upload-playlist-label"' in HTML
+    assert 'class="upload-views-label"' in HTML
+    assert ".upload-new-playlist-name" in HTML
+    assert 'prompt: "none"' in HTML
+    assert "philGuiConsented" in HTML
+    assert "ensureFreshToken" in HTML and "scheduleTokenRefresh" in HTML
+    assert "localStorage.setItem(CONSENT_FLAG" in HTML
+    assert "localStorage.setItem(\"accessToken" not in HTML
