@@ -61,3 +61,18 @@ def test_month_names_not_shadowed_by_parser_map():
     # parser's month-number map (rendered "undefined 17, 2026").
     assert HTML.count("var MONTHS =") == 1
     assert "var MONTH_NUM =" in HTML
+
+
+def test_no_edit_send_flow_or_samuel_dependent_copy():
+    # Samuel Dec 21 2026: remove "Send my changes to Samuel" — Phil
+    # should focus on teaching. No draft editing UI feeding it, and
+    # public-launch copy must not pin the step on Samuel.
+    assert "Send my changes" not in HTML
+    assert "send-changes-btn" not in HTML
+    assert "edit-title" not in HTML and "edit-desc" not in HTML
+    assert "studio-drafts" not in HTML
+    assert "until Samuel opens" not in HTML
+    assert "Samuel will open them" not in HTML
+    assert "so Samuel can check it first" not in HTML
+    assert "until the teachings" in HTML and "are opened up" in HTML
+    assert "they'll be opened up when everything is ready" in HTML

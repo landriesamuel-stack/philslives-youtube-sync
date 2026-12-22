@@ -253,24 +253,10 @@
     .btn.primary:hover { background: var(--accent-deep); }
     .btn.small { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
     label { display: grid; gap: 6px; font-size: 0.95rem; font-weight: 700; color: var(--muted); }
-    label .hint { font-weight: 400; font-size: 0.9rem; }
-    .title-counter { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-    .title-counter.over { color: var(--err-ink); }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .status-msg { font-size: 0.95rem; color: var(--ok-ink); font-weight: 650; }
     .muted-note { color: var(--muted); margin: 0; }
-    .samuel-zone {
-      border-top: 1px dashed var(--border);
-      padding-top: 12px;
-      display: grid; gap: 10px;
-    }
-    .samuel-toggle {
-      justify-self: start;
-      background: none; border: none; padding: 6px 2px;
-      font: inherit; font-size: 0.9rem; color: var(--muted);
-      cursor: pointer; text-decoration: underline;
-      min-height: 40px;
-    }
+    .detail-description { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
     .back-btn { display: none; }
 
     .add-panel {
@@ -356,7 +342,6 @@
       <span class="summary-line" id="summary-line">Loading your teachings…</span>
     </div>
     <div class="header-actions">
-      <button class="btn primary" id="send-changes-btn" type="button" hidden>Send my changes to Samuel</button>
       <button class="btn small" id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
     </div>
     <p class="summary-sub" id="summary-sub"></p>
@@ -370,7 +355,7 @@
       Add one teaching or many, straight from your computer or an external
       hard drive. Everything is set up for you — title, description, book
       link and date — and every upload goes to YouTube
-      <strong>Unlisted</strong> (not public) so Samuel can check it first.
+      <strong>Unlisted</strong> (not public).
       You can't break anything.
     </p>
     <ol class="add-steps">
@@ -385,8 +370,8 @@
     </ol>
     <p class="unlisted-callout">
       Every upload is <strong>Unlisted</strong> automatically — never
-      Public. Only people with the link can see it until Samuel opens
-      the teachings.
+      Public. Only people with the link can see it until the teachings
+      are opened up.
     </p>
     <div class="links" style="margin-top:14px">
       <button class="btn primary" id="google-signin-btn" type="button">Sign in with the ministry account</button>
@@ -434,11 +419,7 @@
 
   <script>
     "use strict";
-    var BOOK_FOOTER = "\n\nTreasure and Genius in Genesis \u2014 https://a.co/d/j6uewR5";
     var BOOK_URL = "https://a.co/d/j6uewR5";
-    var TITLE_LIMIT = 100;
-    var SAMUEL_EMAIL = "landriesamuel@gmail.com";
-    var DRAFT_KEY = "studio-drafts-v1";
 
     window.videos = window.videos || [];
     var selectedId = null;
@@ -490,20 +471,6 @@
     }
     function escapeAttr(str) { return escapeHtml(str).replace(/'/g, "&#39;"); }
 
-    function cleanStudioTitle(raw, id) {
-      if (!raw) return "Archived Teaching";
-      var s = String(raw).trim();
-      s = s.replace(/\s*\[[^\]]+\]\s*$/, "").trim();
-      s = s.replace(/^\d{8}\s*(?:\|?\s*[-–—]+\s*|\s+)/, "").trim();
-      s = s.replace(/^\d{8}\b[^|\r\n]*\|\s*/, "").trim();
-      s = s.replace(/^[|·•\-–—]+\s*/, "").trim();
-      s = s.replace(/\b\d+\s+reactions?\s*(?:[·•|,]\s*\d+\s+comments?)?\s*\|?\s*/gi, "").trim();
-      s = s.replace(/\b\d+\s+comments?\b\s*\|?\s*/gi, "").trim();
-      s = s.replace(/\s*[|｜]\s*(?:dr\.?\s*)?p(?:h(?:i(?:l(?:i(?:p)?)?)?)?)?(?:\s+h(?:e(?:a(?:t(?:h)?)?)?)?)?\s*$/i, "").trim();
-      s = s.replace(/^[|·•\-–—]+\s*|\s*[|·•\-–—]+$/g, "").trim();
-      s = s.replace(/：/g, ":").replace(/＂/g, '"').replace(/\s{2,}/g, " ").trim();
-      return s || String(raw).trim();
-    }
 
     function formatDuration(sec) {
       var n = Number(sec);
@@ -523,47 +490,6 @@
       if (!m) return "";
       return MONTHS[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + m[1];
     }
-
-    /* ---------- drafts, saved on this device ---------- */
-    function loadDrafts() {
-      try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; }
-      catch (e) { return {}; }
-    }
-    function saveDrafts(drafts) {
-      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts)); } catch (e) {}
-    }
-    var drafts = loadDrafts();
-
-    function changedVideos() {
-      return (window.videos || []).filter(function (v) {
-        var d = drafts[v.id];
-        return d && (d.title !== v.title || d.description !== v.description);
-      });
-    }
-    function refreshSendButton() {
-      var btn = document.getElementById("send-changes-btn");
-      var n = changedVideos().length;
-      btn.hidden = n === 0;
-      btn.textContent = "Send my changes to Samuel (" + n + ")";
-    }
-    document.getElementById("send-changes-btn").addEventListener("click", function () {
-      var lines = ["Hi Samuel,", "", "Here are the changes I'd like on YouTube:", ""];
-      changedVideos().forEach(function (v, i) {
-        var d = drafts[v.id];
-        lines.push((i + 1) + ". " + v.title + " (" + friendlyDate(v.date) + ")");
-        if (d.title !== v.title) lines.push("   New title: " + d.title);
-        if (d.description !== v.description) {
-          lines.push("   New description:");
-          lines.push("   " + d.description.replace(/\n/g, "\n   "));
-        }
-        lines.push("");
-      });
-      lines.push("Thanks,", "Phil");
-      var href = "mailto:" + SAMUEL_EMAIL +
-        "?subject=" + encodeURIComponent("YouTube changes from Phil") +
-        "&body=" + encodeURIComponent(lines.join("\n"));
-      window.location.href = href;
-    });
 
     /* ---------- data ---------- */
     function mapStateEntry(id, item) {
@@ -611,10 +537,6 @@
     function selectedVideo() {
       return (window.videos || []).find(function (v) { return v.id === selectedId; }) || null;
     }
-    function fieldValue(v, key) {
-      var d = drafts[v.id];
-      return d && d[key] != null ? d[key] : v[key];
-    }
 
     /* ---------- rendering ---------- */
     function renderSummary() {
@@ -623,7 +545,7 @@
       var stuck = all.length - uploaded;
       document.getElementById("summary-line").textContent =
         uploaded + " teachings on YouTube";
-      var bits = ["Not public yet — Samuel will open them when everything is ready."];
+      var bits = ["Not public yet — they'll be opened up when everything is ready."];
       if (stuck) {
         bits.push(stuck + " older " + (stuck === 1 ? "one" : "ones") +
           " Facebook wouldn't release.");
@@ -708,7 +630,7 @@
             ' allowfullscreen loading="lazy"></iframe>'
         : '<div class="stuck-note">Facebook wouldn\'t release this one, so it isn\'t on ' +
             'YouTube yet. If you have the file, you can add it yourself — ' +
-            'see \u201cAdd a teaching\u201d above and pick this title from the list. ' +
+            'see \u201cAdd a teaching\u201d above. ' +
             'It will join this list on its own once uploaded.</div>';
 
       panel.innerHTML =
@@ -730,130 +652,10 @@
             : "") +
         "</div>" +
 
-        "<label>Title on YouTube" +
-          '<span class="hint">Type a fix and it saves on this device. ' +
-          'Then tap &ldquo;Send my changes to Samuel&rdquo; at the top.</span>' +
-          '<input id="edit-title" type="text" value="' + escapeAttr(fieldValue(v, "title")) + '" />' +
-          '<span class="title-counter" id="yt-title-counter"></span>' +
-        "</label>" +
-
-        "<label>Description on YouTube" +
-          '<textarea id="edit-desc">' + escapeHtml(fieldValue(v, "description")) + "</textarea>" +
-        "</label>" +
-
-        '<div class="actions">' +
-          '<button class="btn" id="clean-title-btn" type="button">Tidy the title</button>' +
-          '<button class="btn" id="btn-add-book-footer" type="button">Add book link</button>' +
-          '<span class="status-msg" id="draft-status" aria-live="polite"></span>' +
-        "</div>" +
-
-        '<div class="samuel-zone">' +
-          '<button class="samuel-toggle" id="samuel-toggle" type="button" aria-expanded="false">For Samuel</button>' +
-          '<div id="samuel-tools" hidden>' +
-            '<div class="actions">' +
-              '<button class="btn small" id="download-state-btn" type="button">Download state.json</button>' +
-              '<button class="btn small" id="copy-json-btn" type="button">Copy video JSON</button>' +
-              '<span class="status-msg" id="samuel-status" aria-live="polite"></span>' +
-            "</div>" +
-          "</div>" +
-        "</div>";
-
-      var titleInput = document.getElementById("edit-title");
-      var descEl = document.getElementById("edit-desc");
-      var counter = document.getElementById("yt-title-counter");
-      function refreshCounter() {
-        var n = titleInput.value.length;
-        counter.textContent = n + " / " + TITLE_LIMIT + " characters" +
-          (n > TITLE_LIMIT ? " — too long for YouTube, Samuel will shorten it" : "");
-        counter.classList.toggle("over", n > TITLE_LIMIT);
-      }
-      refreshCounter();
-
-      function setStatus(msg) {
-        var el = document.getElementById("draft-status");
-        if (el) el.textContent = msg;
-      }
-      function persistDraft() {
-        drafts[v.id] = { title: titleInput.value, description: descEl.value };
-        saveDrafts(drafts);
-        refreshSendButton();
-        setStatus("Saved on this device ✓");
-      }
-      titleInput.addEventListener("input", function () { refreshCounter(); persistDraft(); });
-      descEl.addEventListener("input", persistDraft);
-      if (drafts[v.id] && (drafts[v.id].title !== v.title || drafts[v.id].description !== v.description)) {
-        setStatus("You have changes saved on this device — send them to Samuel when ready.");
-      }
+        '<p class="detail-description">' + escapeHtml(v.description) + "</p>";
 
       document.getElementById("back-btn").addEventListener("click", function () {
         document.querySelector(".list-panel").scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-
-      document.getElementById("clean-title-btn").addEventListener("click", function () {
-        var cleaned = cleanStudioTitle(titleInput.value, v.id);
-        if (cleaned === titleInput.value) {
-          setStatus("The title already looks tidy.");
-          return;
-        }
-        if (!window.confirm("Change the title to:\n\n" + cleaned)) return;
-        titleInput.value = cleaned;
-        refreshCounter();
-        persistDraft();
-      });
-
-      document.getElementById("btn-add-book-footer").addEventListener("click", function () {
-        if (descEl.value.indexOf(BOOK_URL) !== -1) {
-          setStatus("The book link is already in the description.");
-          return;
-        }
-        descEl.value = descEl.value.replace(/\s+$/, "") + BOOK_FOOTER;
-        persistDraft();
-      });
-
-      var toggle = document.getElementById("samuel-toggle");
-      toggle.addEventListener("click", function () {
-        var tools = document.getElementById("samuel-tools");
-        var open = tools.hidden;
-        tools.hidden = !open;
-        toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      });
-      document.getElementById("download-state-btn").addEventListener("click", function () {
-        var videos = {};
-        (window.videos || []).forEach(function (item) {
-          var entry = Object.assign({}, item.raw);
-          entry.title = fieldValue(item, "title");
-          entry.description = fieldValue(item, "description");
-          videos[item.id] = entry;
-        });
-        var blob = new Blob([JSON.stringify({ videos: videos }, null, 2)],
-          { type: "application/json" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url;
-        a.download = "state.json";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      });
-      document.getElementById("copy-json-btn").addEventListener("click", function () {
-        var payload = JSON.stringify({
-          id: v.id,
-          title: fieldValue(v, "title"),
-          status: v.raw.status || v.status,
-          fbUrl: v.fbUrl,
-          ytUrl: v.ytUrl,
-          description: fieldValue(v, "description")
-        }, null, 2);
-        var el = document.getElementById("samuel-status");
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(payload).then(
-            function () { el.textContent = "Copied."; },
-            function () { el.textContent = "Clipboard unavailable."; }
-          );
-        } else {
-          el.textContent = "Clipboard unavailable.";
-        }
       });
     }
 
@@ -861,7 +663,6 @@
       renderSummary();
       renderList();
       renderDetail();
-      refreshSendButton();
     }
     function selectVideo(id, scrollDetail) {
       selectedId = id;

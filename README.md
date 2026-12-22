@@ -17,8 +17,8 @@ GitHub:
 - **GitHub Pages:** `https://landriesamuel-stack.github.io/philslives-youtube-sync/`
 - **Source UI:** `docs/index.html`
 
-Phil's edits in the Studio are saved on his own device and sent to Samuel by
-email ("Send my changes to Samuel"); they never touch Samuel's PC either.
+The Studio is for viewing teachings and uploading new ones — Phil focuses
+on teaching; there is no title/description edit-send flow.
 
 ## Phil uploads in the GUI itself
 
@@ -65,7 +65,7 @@ into `GOOGLE_OAUTH_CLIENT_ID` in `docs/index.html` (marked with a
 comment). The OAuth consent screen is already published to Production;
 the `youtube.upload` scope may need adding to the consent screen's scope
 list. Until the client ID is set, the GUI shows "Uploads aren't switched
-on yet" and browsing/editing work as before. Phil's first sign-in shows
+on yet" and browsing works as before. Phil's first sign-in shows
 Google's consent screen for upload-only access — he approves once.
 
 ## Credentials
