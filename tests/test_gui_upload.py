@@ -125,3 +125,14 @@ def test_create_new_playlist_from_gui():
     assert 'privacyStatus: "unlisted"' in HTML
     assert 'privacyStatus: "public"' not in HTML
     assert "PLAYLISTS.push(name)" in HTML  # appears in all dropdowns
+
+
+def test_wake_lock_and_leave_warning_during_uploads():
+    # Samuel Dec 21 2026 option 1: screen stays awake + beforeunload
+    # warning while uploading; both released when queue done.
+    assert 'navigator.wakeLock.request("screen")' in HTML
+    assert "visibilitychange" in HTML and "acquireWakeLock" in HTML
+    assert "beforeunload" in HTML and "uploadsInProgress()" in HTML
+    assert "Keep this page open until each one says Done" in HTML
+    assert "your screen will stay awake" in HTML
+    assert "releaseWakeLock()" in HTML
