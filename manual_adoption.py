@@ -32,6 +32,8 @@ import re
 import sys
 import tempfile
 import unicodedata
+
+from filename_parser import parse_sample_line
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -104,6 +106,23 @@ def _status_for(privacy: str) -> str:
     return "Draft / Unlisted" if privacy == "unlisted" else f"Manual upload ({privacy or 'unknown privacy'})"
 
 
+def _store_filename_sample(entry, video):
+    """Sample Phil's raw filename + GUI parse into state (Samuel,
+    Dec 21 2026: no samples yet, correct the parser from real uploads).
+    Curated title/date are NOT overwritten here; facebook_views and
+    playlist from the filename are recorded as metadata."""
+    sample = parse_sample_line(video.get("description") or "")
+    if not sample:
+        return None
+    entry["source_filename"] = sample["source_filename"]
+    entry["filename_parse"] = sample
+    if sample.get("facebook_views") is not None:
+        entry["facebook_views"] = sample["facebook_views"]
+    if sample.get("playlist"):
+        entry["playlist"] = sample["playlist"]
+    return sample
+
+
 def adopt_manual_uploads(state: dict, channel_videos: list, *, dry_run: bool = False,
                          now: str = None) -> dict:
     """Adopt channel uploads missing from state. Pure state logic.
@@ -149,6 +168,7 @@ def adopt_manual_uploads(state: dict, channel_videos: list, *, dry_run: bool = F
                 entry.pop(flag, None)
             entry["status"] = _status_for(privacy)
             entry["source"] = "gui_upload"
+            _store_filename_sample(entry, video)
             entry["adopted_at"] = now
             entry["last_synced"] = now
             # Curated title/description/upload_date in state win over
@@ -175,6 +195,11 @@ def adopt_manual_uploads(state: dict, channel_videos: list, *, dry_run: bool = F
                 entry["upload_date"] = published
             if video.get("duration_sec"):
                 entry["duration_sec"] = video["duration_sec"]
+            sample = _store_filename_sample(entry, video)
+            if sample and sample.get("date"):
+                entry["upload_date"] = sample["date"]
+            if sample and sample.get("title"):
+                entry["title"] = sample["title"]
             known[key] = entry
             report["adopted"].append(
                 {"key": key, "youtube_id": yt_id, "title": entry["title"]}
@@ -265,7 +290,7 @@ def polish_adopted(youtube, state: dict, report: dict, *, dry_run: bool = False,
     for target in targets:
         entry = dict(known.get(target["key"]) or {})
         yt_id = target["youtube_id"]
-        series = common.classify(entry)["name"]
+        series = entry.get("playlist") or common.classify(entry)["name"]
         rec_date = common.recording_date(entry)
         if dry_run:
             lines.append(

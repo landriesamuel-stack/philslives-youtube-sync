@@ -26,8 +26,10 @@ Everything is set up for you and every upload goes to YouTube
    (**scripturediscipleshipministry@gmail.com**).
 2. Drag your video files onto the box, or tap **Pick video files**.
    Files on an external hard drive work too.
-3. Check each title. If a file is one of the four below, pick its
-   title from the list so we match it up.
+3. The page reads the date, teaching name and Facebook views from
+   each file name and fills in the title, date, playlist and views.
+   Check they look right — you can fix any of them. If a file is one
+   of the four below, pick its title from the list so we match it up.
 4. Tap **Upload to YouTube** and leave the page open until each one
    says **Done**.
 

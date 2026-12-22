@@ -44,6 +44,19 @@ update body carries a status part, and no playlist is created. Idempotent;
 `DRY_RUN=1` reports adoption with no writes; `ADOPT_MANUAL_UPLOADS=0`
 disables the adoption pass.
 
+**Filename logic** (Samuel, Dec 21 2026): Phil's filename is
+`<date> <Teaching Name> <views>` — leading date is the Facebook live
+date, teaching name is the title and picks the playlist (series keywords
+in `channel-tools/config.json`, fallback Teachings), trailing number is
+the Facebook live view count when downloaded (stripped from the title,
+kept as `facebook_views`). `filename_parser.py` + the GUI mirror
+(`parsePhilFilename`) parse common date shapes best-effort; no samples
+exist yet, so every upload logs its raw filename + parse in the
+description (`Source file: ...`) and adoption stores
+`source_filename`/`filename_parse`/`facebook_views`/`playlist` in state
+for sampling and parser correction. Ambiguous parses show Phil plain
+confirmation fields (title/date/playlist/views editable) and never block.
+
 **One-time setup Samuel must approve/do before GUI uploads switch on:**
 in the existing `scripture-discipleship-youtube` Google Cloud project,
 create (or reuse) a **Web** OAuth client with authorized JavaScript

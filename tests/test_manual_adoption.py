@@ -223,3 +223,30 @@ def test_polish_dry_run_writes_nothing():
     lines = polish_adopted(yt, state, report, dry_run=True)
     assert yt.writes == []
     assert lines and "would polish philUpload1" in lines[0]
+
+
+def test_filename_sample_stored_views_playlist():
+    state = dead_state()
+    desc = ("Teaching\n\nFacebook live views when downloaded: 342\n"
+            "Source file: 2026-11-17 Part II Where there is no vision 342.mp4 | "
+            "Parsed: date=2026-11-17; title=Part II Where there is no vision; "
+            "facebook_views=342; playlist=Leadership")
+    adopt_manual_uploads(state, [manual(description=desc)], now=NOW)
+    entry = state["videos"]["2291817114999634"]
+    assert entry["facebook_views"] == 342
+    assert entry["playlist"] == "Leadership"
+    assert entry["source_filename"].endswith("342.mp4")
+    assert entry["filename_parse"]["date"] == "2026-11-17"
+    # Curated title/date still win on a matched record.
+    assert entry["title"].endswith("vision.") and entry["upload_date"] == "2026-11-17"
+
+
+def test_new_upload_uses_filename_date_title():
+    state = {"videos": {}}
+    desc = ("Source file: 2026-12-01 New teaching 12.mp4 | Parsed: "
+            "date=2026-12-01; title=New teaching; facebook_views=12; playlist=Teachings")
+    adopt_manual_uploads(state, [manual(yt_id="new1", title="New teaching",
+                                       description=desc)], now=NOW)
+    entry = state["videos"]["yt-new1"]
+    assert entry["upload_date"] == "2026-12-01"
+    assert entry["facebook_views"] == 12 and entry["playlist"] == "Teachings"

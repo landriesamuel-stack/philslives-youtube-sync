@@ -36,3 +36,11 @@ def test_uploads_are_unlisted_with_predetermined_logic():
 def test_no_manual_studio_upload_step():
     assert "studio.youtube.com" not in HTML
     assert "Create</strong> (top right)" not in HTML
+
+
+def test_filename_parser_and_override_fields():
+    assert "parsePhilFilename" in HTML
+    assert "facebookViews" in HTML and "upload-playlist" in HTML
+    assert "upload-views" in HTML
+    assert "Source file: " in HTML  # raw filename sampled for correction
+    assert "won\\'t stop the upload" in HTML  # ambiguous never blocks
