@@ -11,9 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from manual_adoption import (
     adopt_manual_uploads,
     fetch_channel_uploads,
+    fetch_playlist_membership,
     match_dead_lettered,
     normalize_title,
     polish_adopted,
+    record_playlist_membership,
 )
 
 NOW = "2026-12-22T02:30:00Z"
@@ -250,3 +252,37 @@ def test_new_upload_uses_filename_date_title():
     entry = state["videos"]["yt-new1"]
     assert entry["upload_date"] == "2026-12-01"
     assert entry["facebook_views"] == 12 and entry["playlist"] == "Teachings"
+
+
+def test_record_playlist_membership_verified_vs_unknown():
+    state = dead_state()
+    changed = record_playlist_membership(
+        state, {"known123": ["Leadership", "Teachings"]}, now=NOW)
+    assert changed == 1
+    assert state["videos"]["111"]["playlists"] == ["Leadership", "Teachings"]
+    assert state["videos"]["111"]["playlist_checked_at"] == NOW
+    # Dead-lettered/unknown stays unknown (no field), not fabricated.
+    assert "playlists" not in state["videos"]["2291817114999634"]
+    # Verified-in-none is an empty list; re-run is idempotent.
+    assert record_playlist_membership(state, {}, now=NOW) == 1
+    assert state["videos"]["111"]["playlists"] == []
+    assert record_playlist_membership(state, {}, now=NOW) == 0
+
+
+def test_fetch_playlist_membership_shape():
+    class YT(FakeYouTube):
+        def playlistItems(self):
+            outer = self
+            class P:
+                def list(self, **kw):
+                    if kw["playlistId"] == "PLleadership":
+                        return _Req({"items": [
+                            {"contentDetails": {"videoId": "philUpload1"}},
+                            {"contentDetails": {"videoId": "known123"}}]})
+                    return _Req({"items": []})
+                def insert(self, **kw):
+                    outer.writes.append(("playlistItems.insert", kw))
+                    return _Req({})
+            return P()
+    assert fetch_playlist_membership(YT()) == {
+        "philUpload1": ["Leadership"], "known123": ["Leadership"]}

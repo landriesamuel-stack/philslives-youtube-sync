@@ -97,3 +97,31 @@ def test_no_couldnt_copy_rows_filter_or_badges_in_list():
     assert "badge" not in HTML
     assert "older ones" not in HTML and "Facebook wouldn't release" not in HTML
     assert 'item.youtube_id !== "local_backlog"' in HTML
+
+
+def test_playlist_chips_and_per_row_upload_dropdown():
+    # Samuel Dec 21 2026: Phil sees which playlist(s) each video is
+    # in; uploads are a row per video, each with its own playlist
+    # dropdown pre-selected by filename logic (1+3 same, 2 different).
+    assert "playlist-chip" in HTML and "Playlist: " in HTML
+    assert "item.playlists" in HTML  # verified membership from state
+    assert "(to confirm)" in HTML  # seeded, not fabricated
+    assert "inferPlaylist(item.title" in HTML
+    assert 'class="upload-playlist"' in HTML
+    assert "item.playlist === p ? \" selected\"" in HTML
+    assert "each with its own playlist" in HTML or "its own playlist choice" in HTML
+
+
+def test_create_new_playlist_from_gui():
+    # Samuel Dec 21 2026: Phil can create a playlist in the GUI —
+    # row dropdown "+ New playlist…" + standalone button. Needs
+    # youtube.force-ssl (upload-only scope cannot insert playlists),
+    # requested incrementally so uploads work before Samuel adds it
+    # to the consent screen. New playlists are Unlisted.
+    assert "+ New playlist" in HTML and "__new__" in HTML
+    assert 'id="new-playlist-btn"' in HTML
+    assert "youtube.force-ssl" in HTML
+    assert "youtube/v3/playlists?part=snippet,status" in HTML
+    assert 'privacyStatus: "unlisted"' in HTML
+    assert 'privacyStatus: "public"' not in HTML
+    assert "PLAYLISTS.push(name)" in HTML  # appears in all dropdowns
