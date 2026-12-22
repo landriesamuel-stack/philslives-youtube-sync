@@ -354,6 +354,16 @@
           <option value="title">Title A–Z</option>
         </select>
         <div class="result-count" id="result-count" aria-live="polite"></div>
+        <div class="links">
+          <button class="btn small" id="new-playlist-btn" type="button">+ New playlist</button>
+          <span class="status-msg" id="new-playlist-status" aria-live="polite"></span>
+        </div>
+        <div class="links" id="new-playlist-form" hidden>
+          <input id="new-playlist-name" type="text" maxlength="150"
+                 placeholder="New playlist name" aria-label="New playlist name" style="flex:1" />
+          <button class="btn small primary" id="new-playlist-create" type="button">Create playlist</button>
+          <button class="btn small" id="new-playlist-cancel" type="button">Cancel</button>
+        </div>
       </div>
       <ul id="repo-video-list" class="video-list" aria-label="Teachings">
         <li class="list-empty">Loading your teachings…</li>
@@ -581,6 +591,14 @@
        message; browsing/editing are unaffected. */
     var GOOGLE_OAUTH_CLIENT_ID = "318587576375-6pshlk0bnc6ih7c66t1erbvj5hmkar8n.apps.googleusercontent.com"; // Web OAuth client "Phil GUI Upload" (public ID)
     var YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+    // Creating playlists / adding to them needs more than upload-only:
+    // youtube.force-ssl. Requested incrementally ONLY when Phil creates
+    // a playlist, so uploads keep working even before Samuel adds this
+    // scope to the OAuth consent screen in Google Cloud Console
+    // (same place youtube.upload was added). New playlists: Unlisted.
+    var YOUTUBE_PLAYLIST_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
+    var playlistToken = null, playlistTokenClient = null;
+    var playlistIds = {}; // name -> YouTube playlist id (created/fetched)
     var uploadQueue = []; // {file, title, date, state, ytId, error}
     var accessToken = null;
     var tokenClient = null;
@@ -731,7 +749,15 @@
               PLAYLISTS.map(function (p) {
                 return '<option value="' + escapeAttr(p) + '"' +
                   (item.playlist === p ? " selected" : "") + ">" + escapeHtml(p) + "</option>";
-              }).join("") + "</select></label>" +
+              }).join("") +
+              '<option value="__new__">+ New playlist…</option>' +
+              "</select></label>" +
+            '<div class="links upload-new-playlist" hidden>' +
+              '<input class="upload-new-playlist-name" type="text" maxlength="150" ' +
+                'placeholder="New playlist name" aria-label="New playlist name" style="flex:1" />' +
+              '<button class="btn small primary upload-new-playlist-create" type="button">Create playlist</button>' +
+              '<button class="btn small upload-new-playlist-cancel" type="button">Cancel</button>' +
+            '</div>' +
             '<label>Facebook views<input class="upload-views" type="number" min="0" value="' +
               (item.facebookViews == null ? "" : item.facebookViews) + '" /></label>' +
           "</div>" +
@@ -758,7 +784,24 @@
           item.date = e.target.value;
         });
         el.querySelector(".upload-playlist").addEventListener("change", function (e) {
+          if (e.target.value === "__new__") {
+            el.querySelector(".upload-new-playlist").hidden = false;
+            el.querySelector(".upload-new-playlist-name").focus();
+            e.target.value = item.playlist; // keep prior until created
+            return;
+          }
           item.playlist = e.target.value;
+        });
+        el.querySelector(".upload-new-playlist-cancel").addEventListener("click", function () {
+          el.querySelector(".upload-new-playlist").hidden = true;
+        });
+        el.querySelector(".upload-new-playlist-create").addEventListener("click", function () {
+          var name = el.querySelector(".upload-new-playlist-name").value.trim();
+          if (!name) return;
+          createPlaylist(name).then(function () {
+            item.playlist = name;
+            renderUploadQueue(); // new playlist in every row's dropdown
+          }).catch(function (err) { alert(err.message); });
         });
         el.querySelector(".upload-views").addEventListener("input", function (e) {
           item.facebookViews = e.target.value === "" ? null : Number(e.target.value);
@@ -866,12 +909,93 @@
           var el = document.querySelector('.upload-item[data-index="' + i + '"] .upload-progress');
           return uploadOne(item, el).then(function (ytId) {
             item.state = "done"; item.ytId = ytId || "";
+            return addToPlaylistIfKnown(item);
           }).catch(function (err) {
             item.state = "error"; item.error = err.message || String(err);
           }).then(renderUploadQueue);
         });
       });
       return chain.then(renderUploadQueue);
+    }
+    function requestPlaylistToken() {
+      return new Promise(function (resolve, reject) {
+        if (playlistToken) return resolve(playlistToken);
+        if (!window.google || !google.accounts || !google.accounts.oauth2)
+          return reject(new Error("Google sign-in didn't load. Refresh and try again."));
+        playlistTokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_OAUTH_CLIENT_ID,
+          scope: YOUTUBE_PLAYLIST_SCOPE,
+          callback: function (resp) {
+            if (resp && resp.access_token) {
+              playlistToken = resp.access_token;
+              fetchPlaylistIds().then(function () { resolve(playlistToken); });
+            } else reject(new Error("Playlist sign-in didn't finish. " +
+              "If it keeps failing, Samuel may need to add the playlist " +
+              "permission in Google Cloud Console first."));
+          },
+          error_callback: function () {
+            reject(new Error("Playlist permission wasn't granted. Uploads " +
+              "still work; Samuel may need to add the playlist permission " +
+              "in Google Cloud Console first."));
+          }
+        });
+        playlistTokenClient.requestAccessToken();
+      });
+    }
+    function fetchPlaylistIds() {
+      if (!playlistToken) return Promise.resolve();
+      return fetch("https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50",
+        { headers: { "Authorization": "Bearer " + playlistToken } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          (data && data.items || []).forEach(function (p) {
+            playlistIds[p.snippet.title] = p.id;
+            if (PLAYLISTS.indexOf(p.snippet.title) < 0) PLAYLISTS.push(p.snippet.title);
+          });
+        }).catch(function () {});
+    }
+    function createPlaylist(name) {
+      name = String(name || "").trim().slice(0, 150);
+      if (!name) return Promise.reject(new Error("Give the playlist a name first."));
+      if (playlistIds[name]) {
+        if (PLAYLISTS.indexOf(name) < 0) PLAYLISTS.push(name);
+        return Promise.resolve(playlistIds[name]);
+      }
+      return requestPlaylistToken().then(function (token) {
+        if (playlistIds[name]) return playlistIds[name];
+        return fetch("https://www.googleapis.com/youtube/v3/playlists?part=snippet,status", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + token,
+                     "Content-Type": "application/json" },
+          body: JSON.stringify({
+            snippet: { title: name,
+              description: name + " — Scripture & Discipleship with Dr. Phil Heath." },
+            status: { privacyStatus: "unlisted" }
+          })
+        }).then(function (r) {
+          if (!r.ok) throw new Error("YouTube wouldn't create that playlist (" +
+            r.status + "). Samuel may need to add the playlist permission " +
+            "in Google Cloud Console first.");
+          return r.json();
+        }).then(function (data) {
+          playlistIds[name] = data.id;
+          if (PLAYLISTS.indexOf(name) < 0) PLAYLISTS.push(name);
+          return data.id;
+        });
+      });
+    }
+    function addToPlaylistIfKnown(item) {
+      // If we know the playlist id (created/fetched this session), add
+      // the video right away; otherwise nightly sync does it.
+      var pid = playlistIds[item.playlist];
+      if (!pid || !item.ytId || !playlistToken) return Promise.resolve();
+      return fetch("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + playlistToken,
+                   "Content-Type": "application/json" },
+        body: JSON.stringify({ snippet: { playlistId: pid,
+          resourceId: { kind: "youtube#video", videoId: item.ytId } } })
+      }).catch(function () {});
     }
     function initGoogleSignIn() {
       var btn = document.getElementById("google-signin-btn");
@@ -928,6 +1052,26 @@
     document.getElementById("start-upload-btn").addEventListener("click", startUploads);
     initGoogleSignIn();
     renderUploadQueue();
+
+    document.getElementById("new-playlist-btn").addEventListener("click", function () {
+      document.getElementById("new-playlist-form").hidden = false;
+      document.getElementById("new-playlist-name").focus();
+    });
+    document.getElementById("new-playlist-cancel").addEventListener("click", function () {
+      document.getElementById("new-playlist-form").hidden = true;
+    });
+    document.getElementById("new-playlist-create").addEventListener("click", function () {
+      var name = document.getElementById("new-playlist-name").value.trim();
+      var status = document.getElementById("new-playlist-status");
+      if (!name) { status.textContent = "Give it a name first."; return; }
+      status.textContent = "Creating…";
+      createPlaylist(name).then(function () {
+        document.getElementById("new-playlist-form").hidden = true;
+        document.getElementById("new-playlist-name").value = "";
+        status.textContent = "Playlist created ✓ " + name + " (Unlisted)";
+        renderUploadQueue();
+      }).catch(function (err) { status.textContent = err.message; });
+    });
 
     /* ---------- load ---------- */
     async function loadRepoStateIfAvailable() {
