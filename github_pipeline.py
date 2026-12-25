@@ -35,6 +35,10 @@ URLS_FILE = REPO_ROOT / "new_urls.txt"
 # missed that morning's live). Scan timeline first so discovery order is
 # newest-first, then the tabs for older/reel coverage.
 PROFILE_PAGES = [
+    # Dedicated past-lives list (Dec 25, 2026 audit: profile tabs are only
+    # All/Photos/Reels signed-out, /videos loads blank; /live_videos may
+    # redirect, but signed-in with cookies it is the live-only surface).
+    "https://www.facebook.com/philip.heath.9212/live_videos",
     "https://www.facebook.com/philip.heath.9212",
     "https://www.facebook.com/philip.heath.9212/videos",
     "https://www.facebook.com/philip.heath.9212/reels/",
