@@ -6,6 +6,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
@@ -203,7 +204,15 @@ def get_youtube_service(token_json_str: str):
     token_data = json.loads(token_json_str)
     creds = Credentials.from_authorized_user_info(token_data, SCOPES)
     if creds and creds.expired and creds.refresh_token:
-        creds.refresh(Request())
+        try:
+            creds.refresh(Request())
+        except RefreshError as exc:
+            raise RuntimeError(
+                "YouTube OAuth token refresh failed: YOUTUBE_TOKEN_JSON is "
+                "expired or revoked (Google Cloud Testing-mode refresh tokens "
+                "expire after 7 days; PhilsLives Uploader must be In production, and tokens minted before switching to In production still expire after 7 days). Re-authorize via Cloud Shell using channel-tools/reauth.py --headless "
+                "and update the YOUTUBE_TOKEN_JSON GitHub Actions secret."
+            ) from exc
     # httplib2 misreads ALL_PROXY (socks) in some environments, causing
     # SSL failures; pin it to the https proxy + system CA when set
     # (same fix as channel-tools/apply.py, PR #5).
