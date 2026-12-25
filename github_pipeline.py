@@ -210,7 +210,7 @@ def get_youtube_service(token_json_str: str):
             raise RuntimeError(
                 "YouTube OAuth token refresh failed: YOUTUBE_TOKEN_JSON is "
                 "expired or revoked (Google Cloud Testing-mode refresh tokens "
-                "expire after 7 days). Re-authorize using channel-tools/reauth.py "
+                "expire after 7 days; PhilsLives Uploader must be In production, and tokens minted before switching to In production still expire after 7 days). Re-authorize via Cloud Shell using channel-tools/reauth.py --headless "
                 "and update the YOUTUBE_TOKEN_JSON GitHub Actions secret."
             ) from exc
     # httplib2 misreads ALL_PROXY (socks) in some environments, causing
