@@ -49,6 +49,18 @@
         "exhortation",
         "give with generosity",
         "teach diligently"
+      ],
+      "also_in": [
+        "Romans — Complete"
+      ]
+    },
+    {
+      "colour": "#3F6B4F",
+      "name": "Romans — Complete",
+      "patterns": [
+        "review of romans",
+        "paul's confidence in their growth",
+        "paul's plan to visit jerusalem"
       ]
     },
     {
@@ -99,5 +111,9 @@
       "offsetMs": 0
     },
     "profile_picture": "No YouTube Data API endpoint exists for channel profile picture/avatar; Studio-only manual upload."
+  },
+  "playlist_rules": {
+    "chapter_playlist_min_videos": 3,
+    "note": "A book gets a complete-book master playlist; a chapter playlist is created only once a chapter has at least 3 videos, and its videos also stay in the master. New playlists are created unlisted while the channel is staged."
   }
 }
