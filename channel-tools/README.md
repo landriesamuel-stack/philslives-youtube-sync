@@ -88,3 +88,14 @@ generated JPGs are not committed; the workflow regenerates them).
 - Thumbnail style: text-only template vs. Phil's photo on the right third
 - Playlist groupings/names (Leadership / Book Readings / Romans 12 / Archive)
 - Whether unlisted videos go public in batches once polished
+
+## Playlist structure (Dec 26, 2026)
+
+- **Romans — Complete** is the master playlist for Romans teachings;
+  **Romans 12 — Living the Faith** is its chapter playlist (videos sit in both).
+- A chapter playlist is created only once a chapter has at least 3 videos;
+  below that, videos live in the book master / Teachings catch-all.
+- New playlists are created **unlisted** while the channel is staged.
+  apply.py reconciles managed playlists (the series in config.json) to the
+  classified membership and never touches unmanaged playlists such as
+  Phil's manual "Romans highlights".

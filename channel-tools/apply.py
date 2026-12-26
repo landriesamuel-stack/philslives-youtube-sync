@@ -29,7 +29,7 @@ import json
 import os
 import sys
 
-from common import CONFIG, HERE, classify, load_videos, normalized_description, normalized_title, recording_date, tags_for
+from common import CONFIG, HERE, classify, load_videos, playlists_for, normalized_description, normalized_title, recording_date, tags_for
 
 SCOPES = ["https://www.googleapis.com/auth/youtube"]
 
@@ -167,7 +167,7 @@ def main():
     print(f"{'APPLYING' if write else 'DRY RUN'}: {len(videos)} uploaded videos")
     if not write:
         for v in videos:
-            print(f"  would update {v['youtube_id']} [{classify(v)['name']}] "
+            print(f"  would update {v['youtube_id']} [{', '.join(playlists_for(v))}] "
                   f"recordingDate={recording_date(v) or 'MISSING (publishedAt fallback at apply)'} "
                   f"{normalized_title(v)[:70]}")
         if "banner" not in skip:
@@ -269,36 +269,69 @@ def main():
                 print(f"  !! thumbnail failed {v['youtube_id']}: {e.resp.status}")
 
     if "playlists" not in skip:
-        existing = {}
-        resp = yt.playlists().list(part="snippet", mine=True, maxResults=50).execute()
-        for item in resp.get("items", []):
-            existing[item["snippet"]["title"]] = item["id"]
-        for v in videos:  # already date-ordered
-            name = classify(v)["name"]
+        # Reconcile MANAGED playlists (config series) to classified
+        # membership: create missing ones UNLISTED (channel is staged),
+        # add missing videos, remove videos that no longer classify there.
+        # Unmanaged playlists (e.g. Phil's manual "Romans highlights")
+        # are never touched. Video privacy is never changed here.
+        managed = [s["name"] for s in CONFIG["series"]]
+        existing, page = {}, None
+        while True:
+            resp = yt.playlists().list(part="snippet,status", mine=True,
+                                       maxResults=50, pageToken=page).execute()
+            for item in resp.get("items", []):
+                existing[item["snippet"]["title"]] = item
+            page = resp.get("nextPageToken")
+            if not page:
+                break
+        for name in managed:
             if name not in existing:
                 created = yt.playlists().insert(part="snippet,status", body={
                     "snippet": {"title": name, "description":
                                 f"{name} — {CONFIG['channel_name']}. "
                                 f"Book: \"{CONFIG['book']['title']}\" {CONFIG['book']['url']}"},
-                    "status": {"privacyStatus": "public"},
+                    "status": {"privacyStatus": "unlisted"},
                 }).execute()
-                existing[name] = created["id"]
-                print(f"  playlist created: {name}")
-            try:
-                items = yt.playlistItems().list(part="contentDetails", playlistId=existing[name],
-                                                maxResults=50).execute()
-                existing_ids = {i["contentDetails"]["videoId"] for i in items.get("items", [])}
-            except HttpError:
-                existing_ids = set()  # empty/new playlist lists as 404
-            if v["youtube_id"] not in existing_ids:
+                existing[name] = created
+                print(f"  playlist created (unlisted): {name}")
+        desired = {name: [] for name in managed}
+        for v in videos:  # date-ordered
+            for name in playlists_for(v):
+                desired[name].append(v["youtube_id"])
+        for name in managed:
+            pid = existing[name]["id"]
+            items, page = [], None
+            while True:
                 try:
-                    yt.playlistItems().insert(part="snippet", body={"snippet": {
-                        "playlistId": existing[name],
-                        "resourceId": {"kind": "youtube#video", "videoId": v["youtube_id"]},
-                    }}).execute()
-                    print(f"  added {v['youtube_id']} -> {name}")
-                except HttpError as e:
-                    print(f"  !! playlist add failed {v['youtube_id']} -> {name}: {e.resp.status}")
+                    resp = yt.playlistItems().list(
+                        part="contentDetails", playlistId=pid,
+                        maxResults=50, pageToken=page).execute()
+                except HttpError:
+                    break  # empty/new playlist lists as 404
+                items += resp.get("items", [])
+                page = resp.get("nextPageToken")
+                if not page:
+                    break
+            current = {i["contentDetails"]["videoId"]: i["id"] for i in items}
+            for vid in desired[name]:
+                if vid not in current:
+                    try:
+                        yt.playlistItems().insert(part="snippet", body={"snippet": {
+                            "playlistId": pid,
+                            "resourceId": {"kind": "youtube#video", "videoId": vid},
+                        }}).execute()
+                        print(f"  added {vid} -> {name}")
+                    except HttpError as e:
+                        print(f"  !! playlist add failed {vid} -> {name}: {e.resp.status}")
+            for vid, item_id in current.items():
+                if vid not in desired[name]:
+                    try:
+                        yt.playlistItems().delete(id=item_id).execute()
+                        print(f"  removed {vid} from {name} (no longer classifies there)")
+                    except HttpError as e:
+                        print(f"  !! playlist remove failed {vid} from {name}: {e.resp.status}")
+            print(f"  playlist {name}: {len(desired[name])} videos desired, "
+                  f"privacy={existing[name].get('status', {}).get('privacyStatus')}")
 
     if "channel" not in skip or "banner" not in skip or "watermark" not in skip:
         mine = yt.channels().list(part="snippet,brandingSettings", mine=True).execute()["items"][0]

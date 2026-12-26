@@ -39,6 +39,18 @@ def classify(entry):
     return CONFIG["series"][-1]
 
 
+def playlists_for(entry):
+    """All managed playlists a video belongs in: its series plus any
+    master playlists named in that series' also_in (e.g. Romans 12 videos
+    also sit in the Romans — Complete master)."""
+    series = classify(entry)
+    names = [series["name"]]
+    for extra in series.get("also_in", []):
+        if extra not in names:
+            names.append(extra)
+    return names
+
+
 def short_title(entry, limit=64):
     """Thumbnail-sized title: strip series boilerplate and trailing fragments."""
     t = entry.get("title") or "Teaching"

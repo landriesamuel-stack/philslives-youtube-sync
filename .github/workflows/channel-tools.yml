@@ -9,7 +9,7 @@ on:
       mode:
         description: "dry-run prints the plan; apply writes to YouTube"
         type: choice
-        options: [dry-run, apply]
+        options: [dry-run, apply, delete-duplicate]
         default: dry-run
       skip:
         description: "Comma list to skip: metadata,thumbnails,playlists,channel,banner,watermark"
@@ -17,7 +17,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write  # delete-duplicate commits the state.json cleanup
 
 concurrency:
   group: channel-tools
@@ -58,8 +58,19 @@ jobs:
           MODE: ${{ inputs.mode }}
           SKIP: ${{ inputs.skip }}
         run: |
-          if [ "$MODE" = "apply" ]; then
+          if [ "$MODE" = "delete-duplicate" ]; then
+            python3 delete_duplicate.py
+          elif [ "$MODE" = "apply" ]; then
             python3 apply.py --apply --i-understand-this-writes-to-youtube --skip "$SKIP"
           else
             python3 apply.py --skip "$SKIP"
           fi
+
+      - name: Commit state cleanup (delete-duplicate only)
+        if: inputs.mode == 'delete-duplicate'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git diff --staged --quiet || git commit -m "chore: remove deleted GUI duplicate from state"
+          git push
