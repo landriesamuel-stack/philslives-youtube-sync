@@ -9,7 +9,7 @@ on:
       mode:
         description: "dry-run prints the plan; apply writes to YouTube"
         type: choice
-        options: [dry-run, apply, delete-duplicate]
+        options: [dry-run, apply, delete-duplicate, book-readings-unlisted]
         default: dry-run
       skip:
         description: "Comma list to skip: metadata,thumbnails,playlists,channel,banner,watermark"
@@ -60,6 +60,8 @@ jobs:
         run: |
           if [ "$MODE" = "delete-duplicate" ]; then
             python3 delete_duplicate.py
+          elif [ "$MODE" = "book-readings-unlisted" ]; then
+            python3 set_book_readings_unlisted.py
           elif [ "$MODE" = "apply" ]; then
             python3 apply.py --apply --i-understand-this-writes-to-youtube --skip "$SKIP"
           else
