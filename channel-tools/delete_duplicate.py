@@ -11,6 +11,7 @@ reports so and exits 0.
 import json
 import re
 import sys
+import time
 
 from apply import get_service
 from common import REPO
@@ -62,7 +63,11 @@ def main():
         print(f"Guards pass: {DELETE_ID} {snip['title']!r} {dur}s on {CHANNEL_ID}; "
               f"keeping {KEEP_ID}. Deleting...")
         yt.videos().delete(id=DELETE_ID).execute()
-        assert fetch(yt, DELETE_ID) is None, "video still present after delete"
+        for _ in range(12):  # YouTube list is eventually consistent
+            if fetch(yt, DELETE_ID) is None:
+                break
+            time.sleep(5)
+        assert fetch(yt, DELETE_ID) is None, "video still present 60s after delete"
         print(f"Deleted {DELETE_ID}; verified gone. Keep {KEEP_ID} untouched.")
     else:
         print(f"{DELETE_ID} already gone from YouTube; cleaning state only.")
