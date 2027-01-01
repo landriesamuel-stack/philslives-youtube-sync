@@ -9,7 +9,7 @@ on:
       mode:
         description: "dry-run prints the plan; apply writes to YouTube"
         type: choice
-        options: [dry-run, apply, delete-duplicate, book-readings-unlisted, update-title]
+        options: [dry-run, apply, delete-duplicate, book-readings-unlisted, update-title, list-playlists]
         default: dry-run
       skip:
         description: "Comma list to skip: metadata,thumbnails,playlists,channel,banner,watermark"
@@ -50,7 +50,7 @@ jobs:
         run: pip install -r channel-tools/requirements.txt
 
       - name: Generate artwork and plan (no credentials, no writes)
-        if: inputs.mode != 'update-title'
+        if: inputs.mode != 'update-title' && inputs.mode != 'list-playlists'
         working-directory: channel-tools
         run: |
           mkdir -p samples thumbnails
@@ -73,6 +73,8 @@ jobs:
             python3 delete_duplicate.py
           elif [ "$MODE" = "book-readings-unlisted" ]; then
             python3 set_book_readings_unlisted.py
+          elif [ "$MODE" = "list-playlists" ]; then
+            python3 list_playlists.py
           elif [ "$MODE" = "update-title" ]; then
             python3 update_title.py --video-id "$VIDEO_ID" --new-title "$NEW_TITLE"
           elif [ "$MODE" = "apply" ]; then
