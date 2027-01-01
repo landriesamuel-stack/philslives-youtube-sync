@@ -9,15 +9,23 @@ on:
       mode:
         description: "dry-run prints the plan; apply writes to YouTube"
         type: choice
-        options: [dry-run, apply, delete-duplicate, book-readings-unlisted]
+        options: [dry-run, apply, delete-duplicate, book-readings-unlisted, update-title]
         default: dry-run
       skip:
         description: "Comma list to skip: metadata,thumbnails,playlists,channel,banner,watermark"
         type: string
         default: ""
+      video_id:
+        description: "update-title only: YouTube video ID"
+        type: string
+        default: ""
+      new_title:
+        description: "update-title only: exact new title"
+        type: string
+        default: ""
 
 permissions:
-  contents: write  # delete-duplicate commits the state.json cleanup
+  contents: write  # delete-duplicate/update-title commit the state.json change
 
 concurrency:
   group: channel-tools
@@ -42,6 +50,7 @@ jobs:
         run: pip install -r channel-tools/requirements.txt
 
       - name: Generate artwork and plan (no credentials, no writes)
+        if: inputs.mode != 'update-title'
         working-directory: channel-tools
         run: |
           mkdir -p samples thumbnails
@@ -57,22 +66,26 @@ jobs:
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
           MODE: ${{ inputs.mode }}
           SKIP: ${{ inputs.skip }}
+          VIDEO_ID: ${{ inputs.video_id }}
+          NEW_TITLE: ${{ inputs.new_title }}
         run: |
           if [ "$MODE" = "delete-duplicate" ]; then
             python3 delete_duplicate.py
           elif [ "$MODE" = "book-readings-unlisted" ]; then
             python3 set_book_readings_unlisted.py
+          elif [ "$MODE" = "update-title" ]; then
+            python3 update_title.py --video-id "$VIDEO_ID" --new-title "$NEW_TITLE"
           elif [ "$MODE" = "apply" ]; then
             python3 apply.py --apply --i-understand-this-writes-to-youtube --skip "$SKIP"
           else
             python3 apply.py --skip "$SKIP"
           fi
 
-      - name: Commit state cleanup (delete-duplicate only)
-        if: inputs.mode == 'delete-duplicate'
+      - name: Commit state change (delete-duplicate / update-title)
+        if: inputs.mode == 'delete-duplicate' || inputs.mode == 'update-title'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state.json
-          git diff --staged --quiet || git commit -m "chore: remove deleted GUI duplicate from state"
+          git diff --staged --quiet || git commit -m "chore: update state.json (${{ inputs.mode }})"
           git push
